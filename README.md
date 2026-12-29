@@ -19,7 +19,7 @@ L'application est la même pour tous les sites. Chaque bâtiment est décrit par
 
 - **Sites de démonstration** : `sites/<identifiant>.json`, listés dans `sites/index.json`.
 - **Sites sur l'appareil** : depuis « Mes sites », « Ouvrir un fichier de site » garde le fichier dans le navigateur de l'appareil. Rien n'est envoyé sur internet. C'est la voie à utiliser pour un site réel tant qu'il n'y a pas d'hébergement privé.
-- **Relevé** : les ajouts, corrections, signalements et photos restent dans le navigateur, site par site. « Exporter le site complet » réunit la maquette et le relevé dans un seul fichier à rouvrir depuis « Mes sites ».
+- **Relevé** : les ajouts, corrections, signalements, abonnements saisis et photos restent dans le navigateur, site par site. « Exporter le site complet » réunit la maquette et le relevé dans un seul fichier à rouvrir depuis « Mes sites ».
 
 ## Format d'un fichier de site
 
@@ -39,6 +39,7 @@ L'application est la même pour tous les sites. Chaque bâtiment est décrit par
 | `obs` (dans un équipement) | `ref`, `g` (`warn` ou `crit`), `t` (constat), `a` (action), `s` (`open`, `prog`, `done`), `rap` (identifiant du rapport d'origine, ou vide) |
 | `reports` | Contrôles réglementaires : `id`, `t`, `ref`, `per`, `date`, `next`, `org`, `num`, `mes`, et `scope` (`{lot}` ou `{ids:[…]}`) |
 | `maint` | Par identifiant d'équipement : `per`, `by`, `next`, `log` (`[date, nature, compte rendu]`) |
+| `contracts` | Abonnements des concessionnaires : `id`, `type` (`elec`, `eau`, `gaz`, `telecom`, `autre`), `label`, `supplier`, `network`, `ref`, `offer`, `kva`, `end` (échéance `AAAA-MM-JJ`), `cost`, `contact`, `eq` (équipement rattaché), `note` |
 | `power` | Alimentation d'un équipement : `"TABLEAU / DÉPART"` |
 | `read` | Relevés périodiques (courbe sur 12 mois ou tableau) |
 | `ssi`, `start`, `welcome`, `sldNote` | Facultatifs : synoptique SSI, équipement ouvert au démarrage, raccourcis d'accueil, mention sous les unifilaires |

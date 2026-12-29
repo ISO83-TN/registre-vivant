@@ -81,5 +81,22 @@
  "reports": [],
  "maint": {},
  "power": {},
- "read": {}
+ "read": {},
+ "contracts": [
+  {
+   "id": "ABO-ELEC",
+   "type": "elec",
+   "label": "Alimentation électrique",
+   "supplier": "À relever",
+   "network": "",
+   "ref": "Point de livraison à relever sur la facture",
+   "offer": "",
+   "kva": 36,
+   "end": "",
+   "cost": "",
+   "contact": "",
+   "eq": "TGBT",
+   "note": ""
+  }
+ ]
 }

@@ -703,7 +703,7 @@ const MOIS=["nov.","déc.","janv.","févr.","mars","avr.","mai","juin","juil.","
 const READ=SITE.read;
 const readOf=e=>READ[e.id]||(e.parent&&READ[e.parent])||null;
 function tabsFor(e){
-  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["releve","Relevé"]];
+  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["abo","Abonnements"],["releve","Relevé"]];
   const t=[["fiche","Fiche"],["photo","Photo"]];
   if(e.circuits)t.push(["sld","Unifilaire"]); else if(feedOf(e))t.push(["sld","Alimentation"]);
   if(SITE.ssi&&SITE.ssi.ids.includes(e.parent||e.id))t.push(["ssi","Synoptique SSI"]);
@@ -711,6 +711,7 @@ function tabsFor(e){
   if(mOf(e))t.push(["maint","Maintenance"]);
   t.push(["verif","Observations"]);
   if(repsFor(e).length)t.push(["ctrl","Contrôles"]);
+  if(aboFor(e).length)t.push(["abo","Abonnement"]);
   t.push(["qr","QR code"]);
   t.push(["releve","Relevé"]);
   return t;
@@ -756,6 +757,7 @@ function renderPane(){
   renderTabs();
   const p=$("#pane"); const e=state.sel?byId[state.sel]:null; const t=state.tab;
   if(t==="releve"){p.innerHTML=relevePane(e);return}
+  if(t==="abo"){p.innerHTML=aboPane(e);return}
   if(t==="ctrl"&&!e){
     p.innerHTML=`<div class="eq-head"><span class="lot">Registre de sécurité · tous lots</span><h3>Contrôles réglementaires</h3><span class="loc">Échéancier au ${fdate(TODAY_ISO)}${SITE.demo?" · organismes et intervenants fictifs":""}</span></div>
       <div class="rel"><button class="chip" type="button" data-docreg="1">Éditer le registre de sécurité</button></div>
@@ -863,6 +865,59 @@ function select(id,opt){opt=opt||{};const e=byId[id];if(!e)return;state.sel=id;
   if(opt.fly!==false)focusEq(id);
 }
 
+// ---------- Abonnements et contrats des concessionnaires (électricité, eau, gaz, télécommunications) ----------
+const AKEY="registre-vivant-abonnements-v1"+SK;
+const ATYPES={elec:["Électricité","--elec"],eau:["Eau","--plb"],gaz:["Gaz","--cvc"],telecom:["Télécommunications","--cfa"],autre:["Autre contrat","--archi"]};
+function normAbo(c){
+  if(!c||typeof c!=="object"||!/^[A-Za-z0-9][A-Za-z0-9_.+-]{0,39}$/.test(c.id||"")||!ATYPES[c.type])return null;
+  const s=(v,n)=>String(v==null?"":v).slice(0,n);
+  return {id:c.id,type:c.type,label:s(c.label,120)||"Abonnement",supplier:s(c.supplier,120),network:s(c.network,120),ref:s(c.ref,80),offer:s(c.offer,160),kva:typeof c.kva==="number"&&isFinite(c.kva)&&c.kva>0?c.kva:0,
+    end:/^\d{4}-\d{2}-\d{2}$/.test(c.end||"")?c.end:"",cost:s(c.cost,80),contact:s(c.contact,120),eq:byId[c.eq]?c.eq:"",note:s(c.note,300),local:true};
+}
+let aAdd=[]; try{const a=JSON.parse(localStorage.getItem(AKEY)||"[]");if(Array.isArray(a))aAdd=a.map(normAbo).filter(Boolean)}catch(e){aAdd=[]}
+const saveAbo=()=>{try{localStorage.setItem(AKEY,JSON.stringify(aAdd));return true}catch(e){return false}};
+const contracts=()=>SITE.contracts.concat(aAdd.filter(c=>!SITE.contracts.some(x=>x.id===c.id)));
+const aboFor=e=>contracts().filter(c=>c.eq&&(c.eq===e.id||c.eq===e.parent));
+function aboStatus(c){if(!c.end)return ["ok","Sans échéance"];const n=days(c.end);return n<0?["crit","Échu"]:n<=90?["warn","À renouveler"]:["ok","En cours"]}
+function aboCard(c,withEq){
+  const [sc,sl]=aboStatus(c);const q=c.eq?byId[c.eq]:null;const T=ATYPES[c.type];let peak="";
+  if(c.kva&&q){const R=readOf(q);if(R&&R.s&&R.u==="kVA"){const m=Math.max(...R.s[0][1]);peak=`<div class="act">Puissance maximale atteinte sur 12 mois : <b>${m} kVA</b>, soit ${Math.round(m/c.kva*100)} % de la puissance souscrite.</div>`}}
+  const rows=[["Fournisseur",c.supplier],["Gestionnaire de réseau",c.network],["Référence",c.ref],["Offre",c.offer],["Puissance souscrite",c.kva?String(c.kva).replace(".",",")+" kVA":""],["Échéance du contrat",c.end?fdate(c.end):""],["Coût",c.cost],["Dépannage",c.contact],["Note",c.note]].filter(r=>r[1]);
+  return `<div class="ctl ${sc==="ok"?"":sc}"><div class="top"><span class="ref"><i class="dot" style="background:var(${T[1]})"></i> ${T[0]}</span><span class="pill ${sc==="crit"?"open":sc==="warn"?"prog":"done"}">${sl}</span>${c.local?`<span class="ref">saisi sur cet appareil</span>`:""}</div>
+    <p><b>${esc(c.label)}</b></p><dl class="props">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${peak}
+    <div class="row">${q&&withEq?`<button type="button" data-eq="${q.id}">Ouvrir ${esc(q.rep)}</button>`:""}${c.local?`<button type="button" data-abodel="${c.id}">Retirer</button>`:""}</div></div>`;
+}
+function aboPane(e){
+  if(e){const l=aboFor(e);
+    return `<div class="eq-head"><span class="lot"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${esc(LOTS[e.lot].name)} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">Abonnement rattaché à cet équipement</span></div>`+l.map(c=>aboCard(c,false)).join("")}
+  const order=Object.keys(ATYPES);const l=contracts().slice().sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));
+  const todo=l.filter(c=>aboStatus(c)[0]!=="ok").length;
+  return `<div class="eq-head"><span class="lot">Concessionnaires et fournisseurs</span><h3>Abonnements et contrats</h3><span class="loc">${l.length} contrat${l.length>1?"s":""}${todo?` · ${todo} à renouveler ou échu${todo>1?"s":""}`:""} · au ${fdate(TODAY_ISO)}${SITE.demo?" · fournisseurs et références fictifs":""}</span></div>
+    ${l.map(c=>aboCard(c,true)).join("")||`<div class="empty">Aucun abonnement enregistré pour ce site.</div>`}
+    <details class="madd"><summary>Ajouter un abonnement</summary><form id="abo-form">
+      <label for="ab-type">Type<select id="ab-type" name="type">${order.map(k=>`<option value="${k}">${ATYPES[k][0]}</option>`).join("")}</select></label>
+      <label for="ab-label">Intitulé<input type="text" id="ab-label" name="label" required maxlength="120" placeholder="Ex. : alimentation électrique du bâtiment"></label>
+      <label for="ab-supplier">Fournisseur<input type="text" id="ab-supplier" name="supplier" maxlength="120"></label>
+      <label for="ab-network">Gestionnaire de réseau<input type="text" id="ab-network" name="network" maxlength="120"></label>
+      <label for="ab-ref">Référence (point de livraison, compteur, n° de contrat)<input type="text" id="ab-ref" name="ref" maxlength="80"></label>
+      <label for="ab-offer">Offre ou option tarifaire<input type="text" id="ab-offer" name="offer" maxlength="160"></label>
+      <label for="ab-kva">Puissance souscrite en kVA (électricité)<input type="number" id="ab-kva" name="kva" min="0" step="0.1"></label>
+      <label for="ab-end">Échéance du contrat<input type="date" id="ab-end" name="end"></label>
+      <label for="ab-cost">Coût<input type="text" id="ab-cost" name="cost" maxlength="80" placeholder="Ex. : 1 250 € HT par mois"></label>
+      <label for="ab-contact">Dépannage ou contact<input type="text" id="ab-contact" name="contact" maxlength="120"></label>
+      <label for="ab-eq">Équipement rattaché<select id="ab-eq" name="eq"><option value="">Aucun</option>${EQ.filter(q=>!q.parent).map(q=>`<option value="${q.id}">${esc(q.rep)} · ${esc(q.name)}</option>`).join("")}</select></label>
+      <label for="ab-note">Note<textarea id="ab-note" name="note" rows="2" maxlength="300"></textarea></label>
+      <button type="submit">Enregistrer l'abonnement</button></form></details>
+    <p class="note" id="abo-msg">Un abonnement saisi ici reste dans ce navigateur. Il part avec l'export du relevé et avec l'export du site complet.</p>`;
+}
+document.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="abo-form")return;ev.preventDefault();
+  const kva=Number(String(f.kva.value).replace(",","."));
+  const c=normAbo({id:"ABO-"+Date.now().toString(36).toUpperCase(),type:f.type.value,label:f.label.value.trim(),supplier:f.supplier.value.trim(),network:f.network.value.trim(),ref:f.ref.value.trim(),offer:f.offer.value.trim(),
+    kva:isFinite(kva)&&kva>0?kva:0,end:f.end.value,cost:f.cost.value.trim(),contact:f.contact.value.trim(),eq:f.eq.value,note:f.note.value.trim()});
+  if(!c)return;aAdd.push(c);if(!saveAbo()){aAdd.pop();const m=$("#abo-msg");if(m)m.textContent="Enregistrement impossible : le stockage de ce navigateur est plein ou désactivé.";return}
+  renderPane()});
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-abodel]");if(!b)return;aAdd=aAdd.filter(c=>c.id!==b.dataset.abodel);saveAbo();renderPane()});
+
 // ---------- Relevé sur site : formulaires ----------
 const rvSlug=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,16)||"EQ";
 const rvProps=txt=>{const o={};String(txt||"").split("\n").forEach(l=>{const i=l.indexOf(":");if(i>0){const k=l.slice(0,i).trim().slice(0,40),v=l.slice(i+1).trim().slice(0,200);if(k&&v)o[k]=v}});return o};
@@ -884,7 +939,7 @@ function relevePane(e){
       ${releve.added.length?`<h2 class="sub">Équipements ajoutés <span>${releve.added.length}</span></h2><div class="kidgrid">${releve.added.filter(a=>byId[a.id]).map(a=>`<button class="chip" type="button" data-eq="${esc(a.id)}">${esc(byId[a.id].rep)}</button>`).join("")}</div>`:""}
       <h2 class="sub">Fichier de relevé</h2>
       <div class="row rv-row"><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
-      <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations et les interventions saisies. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». Les photos n'y sont pas.</p>${warn}`;
+      <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations, les interventions et les abonnements saisis. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». Les photos n'y sont pas.</p>${warn}`;
   }
   const head=`<div class="eq-head"><span class="lot"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${esc(LOTS[e.lot].name)} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">${esc(LEVELS.find(l=>l.id===e.level).name)} · ${esc(e.room)}${e.custom?" · ajouté au relevé":e.edited?" · fiche corrigée au relevé":""}</span></div>`;
   return head+`<div class="madd"><form id="rv-edit">
@@ -931,7 +986,7 @@ function rvPlaceAt(id,ri,x,y){
   a.level=lv;a.room=room;a.b=[cx-.3,cy-.2,z,cx+.3,cy+.2,z+1.2];saveReleve();rvReload(id);
 }
 function rvExport(){
-  const data={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd};
+  const data={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd,abonnements:aAdd};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
   a.download="releve-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
@@ -939,6 +994,7 @@ function rvExportSite(){
   const s=JSON.parse(JSON.stringify(SITE));s.format="registre-vivant-site";s.version=1;s.id=SITE_ID;
   s.eq=EQ.map(e=>{const o={id:e.id,rep:e.rep,name:e.name,lot:e.lot,ifc:e.ifc,level:e.level,room:e.room};if(e.parent)o.parent=e.parent;if(e.kind)o.kind=e.kind;if(e.kids)o.kids=e.kids;
     o.parts=e.parts.map(q=>({b:q.b}));o.props=e.props;if(e.circuits)o.circuits=e.circuits;if(e.icc)o.icc=e.icc;o.obs=e.obs.map(x=>({ref:x.ref,g:x.g,t:x.t,a:x.a,s:x.s,rap:x.rap||""}));return o});
+  s.contracts=contracts().map(c=>{const o=Object.assign({},c);delete o.local;return o});
   Object.keys(mAdd).forEach(k=>{if(!byId[k]||!Array.isArray(mAdd[k])||!mAdd[k].length)return;const m=s.maint[k]=s.maint[k]||{per:"",by:"",next:"",log:[]};m.log=mAdd[k].concat(m.log||[])});
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:"application/json"}));
   a.download="site-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -954,6 +1010,7 @@ function rvImport(file){
     (Array.isArray(r.obs)?r.obs:[]).forEach(o=>{if(o&&typeof o.ref==="string"&&typeof o.t==="string"&&!releve.obs.some(x=>x.ref===o.ref))releve.obs.push(o)});
     if(d.observations&&typeof d.observations==="object")Object.keys(d.observations).forEach(k=>{if(["open","prog","done"].includes(d.observations[k]))saved[k]=d.observations[k]});
     if(d.maintenance&&typeof d.maintenance==="object")Object.keys(d.maintenance).forEach(k=>{if(Array.isArray(d.maintenance[k]))mAdd[k]=d.maintenance[k]});
+    if(Array.isArray(d.abonnements)){d.abonnements.forEach(c=>{const n=normAbo(c);if(n&&!aAdd.some(x=>x.id===n.id))aAdd.push(n)});saveAbo()}
     save();try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(e){}
     if(!saveReleve()){msg("Import impossible : le stockage de ce navigateur est plein ou désactivé.");return}
     rvReload("")};
@@ -1085,6 +1142,8 @@ function cleanSite(s){
     if(Array.isArray(R.tab)&&Array.isArray(R.th)){o.th=R.th.slice(0,6).map(x=>str(x,40));o.tab=R.tab.slice(0,40).map(r=>(Array.isArray(r)?r:[]).slice(0,6).map(x=>str(x,80)))}
     if(o.s||o.tab)rd[k]=o}); s.read=rd;
   if(s.ssi&&typeof s.ssi==="object"){s.ssi={ids:(Array.isArray(s.ssi.ids)?s.ssi.ids:[]).filter(i=>ids.has(i)),cmsi:ids.has(s.ssi.cmsi)?s.ssi.cmsi:"",note:str(s.ssi.note,160),das:(Array.isArray(s.ssi.das)?s.ssi.das:[]).filter(d=>Array.isArray(d)&&ids.has(d[0])).map(d=>[d[0],str(d[1],100),str(d[2],40)])};if(!s.ssi.ids.length)delete s.ssi}else delete s.ssi;
+  s.contracts=(Array.isArray(s.contracts)?s.contracts:[]).filter(c=>c&&ID.test(c.id||"")&&["elec","eau","gaz","telecom","autre"].includes(c.type)).slice(0,60).map(c=>({id:c.id,type:c.type,label:str(c.label,120)||"Abonnement",supplier:str(c.supplier,120),network:str(c.network,120),ref:str(c.ref,80),offer:str(c.offer,160),
+    kva:num(c.kva)&&c.kva>0?c.kva:0,end:DATE.test(c.end||"")?c.end:"",cost:str(c.cost,80),contact:str(c.contact,120),eq:ids.has(c.eq)?c.eq:"",note:str(c.note,300)}));
   s.start=ids.has(s.start)?s.start:""; s.welcome=(Array.isArray(s.welcome)?s.welcome:[]).filter(w=>Array.isArray(w)&&ids.has(w[0])).slice(0,4).map(w=>[w[0],str(w[1],60)]);
   return null;
 }
@@ -1108,7 +1167,7 @@ async function showSites(message){
   draw(message); el.hidden=false;
   el.addEventListener("click",ev=>{const b=ev.target.closest("[data-rmsite]");if(!b)return;const k=b.dataset.rmsite;
     if(el.dataset.rm!==k){el.dataset.rm=k;draw("");return}
-    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
+    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
     delete el.dataset.rm;draw("Site retiré de cet appareil.")});
   el.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.id==="site-open"){ev.preventDefault();document.getElementById("site-file").click()}});
   el.addEventListener("change",ev=>{if(ev.target.id!=="site-file")return;const f=ev.target.files&&ev.target.files[0];if(!f)return;
@@ -1120,7 +1179,7 @@ async function showSites(message){
       if(pubIds.has(id)||id===DEFAULT_SITE)id=(id+"-local").slice(0,40);
       s.id=id;const loc=localSites();loc[id]=s;
       if(!saveLocalSites(loc)){draw("Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.");return}
-      ["registre-vivant-releve-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+id)}catch(e){}});
+      ["registre-vivant-releve-v1","registre-vivant-abonnements-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+id)}catch(e){}});
       location.href="?site="+encodeURIComponent(id)};
     rd.readAsText(f)});
 }
