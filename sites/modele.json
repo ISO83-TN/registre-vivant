@@ -10,6 +10,7 @@
  "address": "Adresse du site",
  "category": "Type et catégorie",
  "operator": "Nom de l'exploitant",
+ "alertEmail": "",
  "H": 3.6,
  "size": [
   12,

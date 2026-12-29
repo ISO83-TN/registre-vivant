@@ -89,6 +89,21 @@ main.grid{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,
 .placebar{position:absolute;left:10px;right:10px;top:10px;z-index:3;background:var(--panel);border:1px solid var(--brand);border-left:4px solid var(--brand);border-radius:6px;padding:8px 10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .placebar button{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
 .rv-row{display:flex;gap:8px;flex-wrap:wrap}
+.qr-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.qr-l{border:1.5px solid #111;border-top:5px solid #F48422;border-radius:6px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;text-align:center;break-inside:avoid;color:#111;background:#fff}
+.qr-l b{font-family:var(--f-mono);font-size:13px}
+.qr-h{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:9px}
+.qr-c{margin:4px 0}.qr-c img,.qr-c canvas{display:block}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ph-grid figure{margin:0;break-inside:avoid}.ph-grid img{width:100%;height:140px;object-fit:cover;border:1px solid #E6E6E6;border-radius:4px;display:block}.ph-grid figcaption{font-size:10.5px;color:#4A4750;margin-top:3px}
+.site-new{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.site-new summary{cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:16px;min-height:32px}
+.site-new form{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0;align-items:end}
+.site-new label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.site-new label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:13px;min-height:40px}
+.site-new input[type=text],.site-new input[type=number],.site-new input[type=email]{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:5px;min-height:40px}
+.site-new input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.site-new .btn-cta{justify-self:start}
 .sites-link{margin-left:10px;color:#fff;font-weight:600;letter-spacing:.04em;text-underline-offset:3px;border:1px solid #6F6C76;border-radius:6px;padding:3px 9px;text-decoration:none}
 .sites-link:hover,.sites-link:focus-visible{border-color:var(--brand);outline:none}
 .sites{max-width:1080px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 40px;display:flex;flex-direction:column;gap:14px}
@@ -358,13 +373,16 @@ const RTYPES=[
   ["chaud","Chaudière","CVC","IfcBoiler","CH"],["cta","Centrale de traitement d'air","CVC","IfcUnitaryEquipment","CTA"],["bouche","Bouche ou diffuseur d'air","CVC","IfcAirTerminal","BCH"],
   ["a-ELEC","Autre équipement","ELEC","IfcBuildingElementProxy","EQ"],["a-CFA","Autre équipement","CFA","IfcBuildingElementProxy","EQ"],["a-SSI","Autre équipement","SSI","IfcBuildingElementProxy","EQ"],["a-PLB","Autre équipement","PLB","IfcBuildingElementProxy","EQ"],["a-CVC","Autre équipement","CVC","IfcBuildingElementProxy","EQ"]
 ];
+const cleanCirc=c=>c.slice(0,60).map(x=>[0,1,2,3,4,5].map(i=>String(Array.isArray(x)&&x[i]!=null?x[i]:"").slice(0,60)));
 const okBox=b=>Array.isArray(b)&&b.length===6&&b.every(v=>typeof v==="number"&&isFinite(v));
 releve.added.forEach(a=>{
   if(!a||typeof a.id!=="string"||!LOTS[a.lot]||a.lot==="ARCHI"||!LEVELS.some(l=>l.id===a.level)||!okBox(a.b)||EQ.some(e=>e.id===a.id))return;
-  eq({id:a.id,rep:String(a.rep||a.id),name:String(a.name||"Équipement"),lot:a.lot,ifc:String(a.ifc||"IfcBuildingElementProxy"),level:a.level,room:String(a.room||"—"),parts:[{b:a.b}],props:a.props&&typeof a.props==="object"?a.props:{},obs:[],custom:true});
+  const o=eq({id:a.id,rep:String(a.rep||a.id),name:String(a.name||"Équipement"),lot:a.lot,ifc:String(a.ifc||"IfcBuildingElementProxy"),level:a.level,room:String(a.room||"—"),parts:[{b:a.b}],props:a.props&&typeof a.props==="object"?a.props:{},obs:[],custom:true});
+  if(Array.isArray(a.circuits)&&a.circuits.length)o.circuits=cleanCirc(a.circuits);
 });
 EQ.forEach(e=>{const d=releve.edits[e.id];if(!d||e.custom)return;e.orig={rep:e.rep,name:e.name,props:e.props};
-  if(d.rep)e.rep=String(d.rep);if(d.name)e.name=String(d.name);if(d.props&&typeof d.props==="object")e.props=d.props;e.edited=true});
+  if(d.rep)e.rep=String(d.rep);if(d.name)e.name=String(d.name);if(d.props&&typeof d.props==="object")e.props=d.props;
+  if(Array.isArray(d.circuits)){if(d.circuits.length)e.circuits=cleanCirc(d.circuits);else delete e.circuits}e.edited=true});
 
 const byId = Object.fromEntries(EQ.map(e=>[e.id,e]));
 const members=e=>e.kids?e.kids.map(k=>byId[k]):[e];
@@ -703,7 +721,7 @@ const MOIS=["nov.","déc.","janv.","févr.","mars","avr.","mai","juin","juil.","
 const READ=SITE.read;
 const readOf=e=>READ[e.id]||(e.parent&&READ[e.parent])||null;
 function tabsFor(e){
-  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["abo","Abonnements"],["releve","Relevé"]];
+  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["due","Échéances"],["abo","Abonnements"],["releve","Relevé"]];
   const t=[["fiche","Fiche"],["photo","Photo"]];
   if(e.circuits)t.push(["sld","Unifilaire"]); else if(feedOf(e))t.push(["sld","Alimentation"]);
   if(SITE.ssi&&SITE.ssi.ids.includes(e.parent||e.id))t.push(["ssi","Synoptique SSI"]);
@@ -758,6 +776,7 @@ function renderPane(){
   const p=$("#pane"); const e=state.sel?byId[state.sel]:null; const t=state.tab;
   if(t==="releve"){p.innerHTML=relevePane(e);return}
   if(t==="abo"){p.innerHTML=aboPane(e);return}
+  if(t==="due"&&!e){p.innerHTML=duePane();return}
   if(t==="ctrl"&&!e){
     p.innerHTML=`<div class="eq-head"><span class="lot">Registre de sécurité · tous lots</span><h3>Contrôles réglementaires</h3><span class="loc">Échéancier au ${fdate(TODAY_ISO)}${SITE.demo?" · organismes et intervenants fictifs":""}</span></div>
       <div class="rel"><button class="chip" type="button" data-docreg="1">Éditer le registre de sécurité</button></div>
@@ -786,7 +805,10 @@ function renderPane(){
     p.innerHTML=`<div class="empty"><div class="eq-head"><span class="lot">Aucun équipement sélectionné</span><h3>Choisissez un équipement</h3></div>
       <p>Cliquez sur un objet de la maquette ou de l'arborescence : sa fiche, son unifilaire, ses observations et son QR code s'affichent ici.</p>
       ${SITE.welcome.length?`<p>Pour commencer : ${SITE.welcome.map(w=>`<button class="chip" type="button" data-eq="${w[0]}">${esc(w[1])}</button>`).join(" ")}</p>`:""}
-      <p>L'onglet Registre liste les observations de tous les rapports ; l'onglet Contrôles donne l'échéancier réglementaire et ouvre chaque rapport.</p></div>`;
+      <p>L'onglet Registre liste les observations de tous les rapports ; l'onglet Contrôles donne l'échéancier réglementaire et ouvre chaque rapport.</p>
+      <h2 class="sub">Documents du site</h2>
+      <div class="rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-sdoc="qr">Planche d'étiquettes QR</button><button class="chip" type="button" data-sdoc="renouv">Plan de renouvellement</button><button class="chip" type="button" data-docreg="1">Registre de sécurité</button></div>
+      <p class="note">La planche d'étiquettes reprend les lots et les niveaux affichés. L'étude de puissance souscrite s'ouvre depuis l'onglet Abonnements.</p></div>`;
     return;
   }
   const head=`<div class="eq-head"><span class="lot" style="color:var(${LOTS[e.lot].color})"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${LOTS[e.lot].name} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">${esc(LEVELS.find(l=>l.id===e.level).name)} · ${roomIdx(e.level,e.room)>=0?`<button class="linkbtn" type="button" data-room="${roomIdx(e.level,e.room)}" title="Isoler ce local">${esc(e.room)}</button>`:esc(e.room)}</span></div>`+(state.room!=null?`<div class="rel"><button class="chip" type="button" data-room="${state.room}">← Retour au local ${esc(ROOMS[state.room][1])}</button></div>`:"");
@@ -801,7 +823,7 @@ function renderPane(){
     if(["CVC","PLB"].includes(e.lot)&&!e.parent)docs.push(["Notice constructeur","PDF",""]);
     const rel=e.parent?`<div class="rel">Fait partie de <button class="chip" type="button" data-eq="${e.parent}">${esc(byId[e.parent].rep)} · ${esc(byId[e.parent].name)}</button></div>`
       :e.kids?`<div class="rel"><span>Objets unitaires (${e.kids.length}) : chacun a sa fiche, sa photo et son QR code</span><div class="kidgrid">${members(e).map(q=>{const n=openCount(q.obs);return `<button class="chip" type="button" data-eq="${q.id}">${esc(q.rep)}${n?` <span class="badge">${n}</span>`:""}</button>`}).join("")}</div></div>`:"";
-    p.innerHTML=head+rel+`<dl class="props">${props.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    p.innerHTML=head+rel+sigBtn(e)+`<dl class="props">${props.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       <div class="docs"><h2 style="font-family:var(--f-display);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--muted)">Documents liés</h2>
       ${docs.map(([n,x,go])=>`<div class="doc"><span class="ext">${x}</span>${esc(n)}${go?(go[0]==="@"?(go==="@fiche"?`<button type="button" data-docfiche="${e.id}">Ouvrir</button>`:`<button type="button" data-docrap="${go.slice(1)}">Ouvrir</button>`):`<button type="button" data-tabgo="${go}">Ouvrir</button>`):`<span class="note" style="margin-left:auto">exemple</span>`}</div>`).join("")}</div>`;
   } else if(t==="sld"){
@@ -825,7 +847,7 @@ function renderPane(){
     $("#m-form").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.target);(mAdd[e.id]=mAdd[e.id]||[]).push([f.get("d"),f.get("t"),f.get("c")]);try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(err){}renderPane()});
   } else if(t==="verif"){
     const ol=obsOf(e);
-    p.innerHTML=head+(ol.length?ol.map(o=>obsHtml(o,!!e.kids)).join(""):`<div class="empty">Aucune observation sur cet équipement.</div>`);
+    p.innerHTML=head+(ol.length?ol.map(o=>obsHtml(o,!!e.kids)).join(""):`<div class="empty">Aucune observation sur cet équipement.</div>`)+sigForm(e);
   } else if(t==="photo"){
     const ph=photos[e.id], st=stockOf(e);
     p.innerHTML=head+`<figure class="photo">${ph?`<img src="${ph.d}" alt="Photo de ${esc(e.rep)} sur site">`:st?`<img src="${st.src}" alt="Photo d'illustration : ${esc(st.alt||e.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${illus(e)}</span>`:illus(e)}
@@ -838,7 +860,7 @@ function renderPane(){
   } else if(t==="qr"){
     const url=ARTIFACT_URL+"#"+e.id;
     p.innerHTML=head+`<div class="qrwrap"><div class="qrcard"><div id="qr"></div><div class="r">${esc(e.rep)}</div><div class="n">${esc(e.name)}</div><div class="n">Scanner pour ouvrir la fiche à jour</div></div>
-      <div class="url">${esc(url)}</div><button class="chip" type="button" id="b-copy">Copier le lien</button>
+      <div class="url">${esc(url)}</div><button class="chip" type="button" id="b-copy">Copier le lien</button><button class="chip" type="button" data-sdoc="qr">Imprimer les étiquettes du site</button>
       <p class="note">Étiquette à coller sur la porte de l'armoire ou sur l'équipement. Le lien ouvre directement cette fiche, sur téléphone comme sur poste fixe.</p>${SITE_LOCAL?`<p class="note"><b>Site ouvert depuis un fichier :</b> ce lien ne fonctionne que sur cet appareil, tant que le site n'est pas hébergé.</p>`:""}</div>`;
     try{new QRCode(document.getElementById("qr"),{text:url,width:168,height:168,correctLevel:QRCode.CorrectLevel.M})}catch(err){$("#qr").textContent="QR indisponible"}
     $("#b-copy").addEventListener("click",ev=>{const b=ev.currentTarget;navigator.clipboard.writeText(url).then(()=>{b.textContent="Lien copié"}).catch(()=>{const r=document.createRange();r.selectNodeContents($(".url"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Lien sélectionné"})});
@@ -855,7 +877,7 @@ function leaveRoomTo(lv){state.room=null;state.sel=null;Object.keys(state.levels
   const z=LEVELS.find(l=>l.id===lv).z,pos=new THREE.Vector3(SW/2-34*SCL,z+34*SCL,SD/2+36*SCL),tg=new THREE.Vector3(SW/2,z,SD/2);reduce?(camera.position.copy(pos),controls.target.copy(tg)):flyTo(pos,tg)}
 function exitRoom(){const lv=ROOMS[state.room][0];state.room=null;state.sel=null;applyVisibility();highlight();renderTree();renderPane();
   reduce?(camera.position.copy(C0.pos),controls.target.copy(C0.target)):flyTo(C0.pos.clone(),C0.target.clone())}
-function select(id,opt){opt=opt||{};const e=byId[id];if(!e)return;state.sel=id;
+function select(id,opt){opt=opt||{};const e=byId[id];if(!e)return;state.sel=id;state.sigMsg="";state.sigOpen=false;
   if(state.room!=null&&!members(e).some(m=>m.parts.some(p=>inRoom(m,p,state.room))))state.room=null;
   if(!state.lots[e.lot]){state.lots[e.lot]=true}
   allParts(e).forEach(p=>{state.levels[partLevel(p)]=true});
@@ -885,7 +907,7 @@ function aboCard(c,withEq){
   const rows=[["Fournisseur",c.supplier],["Gestionnaire de réseau",c.network],["Référence",c.ref],["Offre",c.offer],["Puissance souscrite",c.kva?String(c.kva).replace(".",",")+" kVA":""],["Échéance du contrat",c.end?fdate(c.end):""],["Coût",c.cost],["Dépannage",c.contact],["Note",c.note]].filter(r=>r[1]);
   return `<div class="ctl ${sc==="ok"?"":sc}"><div class="top"><span class="ref"><i class="dot" style="background:var(${T[1]})"></i> ${T[0]}</span><span class="pill ${sc==="crit"?"open":sc==="warn"?"prog":"done"}">${sl}</span>${c.local?`<span class="ref">saisi sur cet appareil</span>`:""}</div>
     <p><b>${esc(c.label)}</b></p><dl class="props">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${peak}
-    <div class="row">${q&&withEq?`<button type="button" data-eq="${q.id}">Ouvrir ${esc(q.rep)}</button>`:""}${c.local?`<button type="button" data-abodel="${c.id}">Retirer</button>`:""}</div></div>`;
+    <div class="row">${c.type==="elec"&&c.kva?`<button type="button" data-pw="${c.id}">Étude de puissance souscrite</button>`:""}${q&&withEq?`<button type="button" data-eq="${q.id}">Ouvrir ${esc(q.rep)}</button>`:""}${c.local?`<button type="button" data-abodel="${c.id}">Retirer</button>`:""}</div></div>`;
 }
 function aboPane(e){
   if(e){const l=aboFor(e);
@@ -918,6 +940,185 @@ document.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="abo-form")r
   renderPane()});
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-abodel]");if(!b)return;aAdd=aAdd.filter(c=>c.id!==b.dataset.abodel);saveAbo();renderPane()});
 
+// ---------- Documents et outils de site : étiquettes, rapport de visite, échéancier, renouvellement, puissance, signalement ----------
+const docHead=(k,title,ref)=>`<header class="dv-h"><div><span class="dv-k">${esc(k)}</span><h1>${esc(title)}</h1></div><div class="dv-ref">${ref}</div></header>${SITE_HTML}`;
+const units=()=>EQ.filter(e=>!e.kids);
+const lvName=e=>LEVELS.find(l=>l.id===e.level).name;
+function saveText(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+// Planche d'étiquettes QR des lots et niveaux affichés
+function docQrSheet(){
+  const list=units().filter(e=>state.lots[e.lot]&&state.levels[e.level]).slice(0,600);
+  openDoc("Étiquettes QR",docHead("Étiquettes QR · "+list.length+" équipement"+(list.length>1?"s":""),"Planche d'étiquettes","Éditée le "+fdate(TODAY_ISO))+
+    `<p>Étiquettes des lots et des niveaux affichés dans la maquette. À imprimer sur planche adhésive, puis à coller sur la porte de l'armoire ou sur l'équipement.${SITE_LOCAL?" Ce site est ouvert depuis un fichier : ses liens ne fonctionnent que sur cet appareil tant qu'il n'est pas hébergé.":""}</p>
+    <div class="qr-sheet">${list.map((e,i)=>`<div class="qr-l"><span class="qr-h">NT Ingénierie · Registre Vivant</span><div class="qr-c" data-qr="${i}"></div><b>${esc(e.rep)}</b><span>${esc(e.name)}</span><span>${esc(SITE.name)}</span><span>Scanner pour ouvrir la fiche</span></div>`).join("")||"<p>Aucun équipement dans les lots et niveaux affichés.</p>"}</div>`);
+  document.querySelectorAll("#docview [data-qr]").forEach(el=>{const e=list[Number(el.dataset.qr)];try{new QRCode(el,{text:ARTIFACT_URL+"#"+e.id,width:96,height:96,correctLevel:QRCode.CorrectLevel.M})}catch(err){el.textContent="QR indisponible"}});
+}
+
+// Rapport de visite : ce qui a été relevé et ce qui reste à faire
+function docVisite(){
+  const open=ALLOBS().filter(o=>o.s!=="done").sort((a,b)=>(a.g==="crit"?0:1)-(b.g==="crit"?0:1));const added=EQ.filter(e=>e.custom),edited=EQ.filter(e=>e.edited);
+  const sig=new Set(releve.obs.map(o=>o.ref));const late=REPORTS.filter(r=>repStatus(r)[0]==="crit");const ph=Object.keys(photos).filter(k=>byId[k]&&photos[k]&&photos[k].d);const cs=contracts();
+  const loc=e=>esc(lvName(e)+" · "+e.room);
+  openDoc("Rapport de visite",docHead("Rapport de visite · relevé sur site","Rapport de visite et de relevé","Établi le "+fdate(TODAY_ISO))+
+    `<h2>Synthèse</h2>`+tbl(["Indicateur","Valeur"],[["Équipements suivis",units().length],["Équipements ajoutés lors du relevé",added.length],["Fiches corrigées lors du relevé",edited.length],
+      ["Observations à lever",open.length+" dont "+open.filter(o=>o.g==="crit").length+" prioritaire"+(open.filter(o=>o.g==="crit").length>1?"s":"")],["Signalements saisis lors du relevé",releve.obs.length],["Contrôles réglementaires en retard",late.length],["Photos prises sur site",ph.length]].map(r=>[esc(r[0]),esc(r[1])]))+
+    (added.length?`<h2>Équipements ajoutés</h2>`+tbl(["Repère","Équipement","Lot","Localisation","Caractéristiques"],added.map(e=>[esc(e.rep),esc(e.name),esc(LOTS[e.lot].name),loc(e),Object.entries(e.props).map(([k,v])=>esc(k+" : "+v)).join("<br>")+(e.circuits?"<br>"+e.circuits.length+" départ"+(e.circuits.length>1?"s":"")+" relevé"+(e.circuits.length>1?"s":""):"")])):"")+
+    (edited.length?`<h2>Fiches corrigées</h2>`+tbl(["Repère","Équipement","Localisation"],edited.map(e=>[esc(e.rep),esc(e.name),loc(e)])):"")+
+    `<h2>Observations à lever (${open.length})</h2>`+(open.length?tbl(["Réf.","Équipement","Constat","Priorité","Action","Origine"],open.map(o=>[o.ref,esc(byId[o.eq].rep+" · "+byId[o.eq].room),esc(o.t),o.g==="crit"?"<b>Prioritaire</b>":"À traiter",esc(o.a),sig.has(o.ref)?"Relevé sur site":o.rap?"Rapport "+esc(repById[o.rap].num):"Signalement"])):"<p>Aucune observation à lever.</p>")+
+    (REPORTS.length?`<h2>Contrôles réglementaires</h2>`+tbl(["Installation","Périodicité","Dernière","Prochaine","Statut"],REPORTS.map(r=>{const [sc,sl]=repStatus(r);return [esc(r.t),esc(r.per),fdate(r.date),fdate(r.next),`<span class="dv-s ${sc}">${sl}</span>`]})):"")+
+    (cs.length?`<h2>Abonnements et contrats</h2>`+tbl(["Type","Intitulé","Fournisseur","Référence","Puissance souscrite","Échéance"],cs.map(c=>[ATYPES[c.type][0],esc(c.label),esc(c.supplier),esc(c.ref),c.kva?String(c.kva).replace(".",",")+" kVA":"—",c.end?fdate(c.end):"Sans échéance"])):"")+
+    (ph.length?`<h2>Photos prises sur site</h2><div class="ph-grid">${ph.map(k=>`<figure><img src="${photos[k].d}" alt=""><figcaption>${esc(byId[k].rep)} · ${esc(byId[k].name)}</figcaption></figure>`).join("")}</div>`:"")+
+    `<p class="dv-sig">Établi par NT Ingénierie · bureau d'études</p>`);
+}
+
+// Échéancier : contrôles, maintenances et contrats
+function dueItems(){
+  const it=[];
+  REPORTS.forEach(r=>{if(r.next)it.push({d:r.next,k:"Contrôle",t:r.t,btn:`<button type="button" data-docrap="${r.id}">Ouvrir le rapport</button>`})});
+  Object.keys(MAINT).forEach(id=>{const m=MAINT[id],e=byId[id];if(e&&m.next)it.push({d:m.next,k:"Maintenance",t:e.rep+" · "+e.name+(m.per?" · "+m.per:""),btn:`<button type="button" data-eq="${id}">Ouvrir ${esc(e.rep)}</button>`})});
+  contracts().forEach(c=>{if(c.end)it.push({d:c.end,k:"Contrat",t:ATYPES[c.type][0]+" · "+c.label,btn:`<button type="button" data-tabgo="abo">Voir les abonnements</button>`})});
+  return it.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+}
+function duePane(){
+  const it=dueItems();const g=[["En retard",n=>n<0,"crit","open"],["Dans les 30 jours",n=>n>=0&&n<=30,"warn","prog"],["Dans les 12 mois",n=>n>30&&n<=365,"","done"],["Au-delà de 12 mois",n=>n>365,"","done"]];
+  const when=n=>n<0?"en retard de "+(-n)+" j":n===0?"aujourd'hui":"dans "+n+" j";
+  return `<div class="eq-head"><span class="lot">Contrôles · maintenances · contrats</span><h3>Échéancier du site</h3><span class="loc">${it.length} échéance${it.length>1?"s":""} · au ${fdate(TODAY_ISO)}</span></div>
+    <div class="rel"><button class="chip" type="button" data-sdoc="ics">Exporter vers un agenda (.ics)</button></div>
+    ${g.map(([l,f,c,pc])=>{const xs=it.filter(x=>f(days(x.d)));return xs.length?`<h2 class="sub">${l} <span>${xs.length}</span></h2>`+xs.map(x=>`<div class="ctl ${c}"><div class="top"><span class="pill ${pc}">${x.k}</span><span class="ref">${fdate(x.d)} · ${when(days(x.d))}</span></div><p>${esc(x.t)}</p><div class="row">${x.btn}</div></div>`).join(""):""}).join("")||`<div class="empty">Aucune échéance enregistrée pour ce site.</div>`}`;
+}
+function dueIcs(){
+  const q=s=>String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\r?\n/g,"\\n");const stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//NT Ingenierie//Registre Vivant//FR","CALSCALE:GREGORIAN"];
+  dueItems().forEach((x,i)=>{const nd=new Date(x.d+"T12:00:00Z");nd.setUTCDate(nd.getUTCDate()+1);
+    L.push("BEGIN:VEVENT","UID:rv-"+SITE_ID+"-"+i+"-"+x.d+"@registre-vivant","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+x.d.replace(/-/g,""),"DTEND;VALUE=DATE:"+nd.toISOString().slice(0,10).replace(/-/g,""),"SUMMARY:"+q(x.k+" · "+x.t),"DESCRIPTION:"+q(SITE.name+" · Registre Vivant"),"END:VEVENT")});
+  L.push("END:VCALENDAR");saveText("echeances-"+SITE_ID+".ics",L.join("\r\n"),"text/calendar");
+}
+
+// Plan de renouvellement : âge et durée de vie indicative
+const LIFE={IfcElectricDistributionBoard:30,IfcLightFixture:20,IfcOutlet:30,IfcCableCarrierSegment:40,IfcBoiler:20,IfcUnitaryEquipment:20,IfcSpaceHeater:25,IfcFan:15,IfcCompressor:15,IfcAirTerminal:25,IfcDuctSegment:30,IfcPipeSegment:40,
+  IfcTank:15,IfcPump:15,IfcFlowMeter:15,IfcSanitaryTerminal:30,IfcInterceptor:25,IfcValve:25,IfcFireSuppressionTerminal:20,IfcSensor:10,IfcAlarm:15,IfcDamper:20,IfcDoor:30,IfcCommunicationsAppliance:10};
+const yearOf=e=>{for(const k of ["Mise en service","Année de pose","Année","Date de fabrication","Année de fabrication"]){const m=/(?:19|20)\d{2}/.exec(e.props[k]||"");if(m)return Number(m[0])}return 0};
+const valOf=e=>{const m=/\d[\d\s\u00a0\u202f.]*(?:,\d+)?/.exec(e.props["Valeur de remplacement"]||"");if(!m)return 0;const n=Number(m[0].replace(/[\s\u00a0\u202f.]/g,"").replace(",","."));return isFinite(n)?n:0};
+const euro=n=>Math.round(n).toLocaleString("fr-FR")+" € HT";
+function docRenouv(){
+  const Y=Number(TODAY_ISO.slice(0,4));const rows=[],todo=[];
+  EQ.filter(e=>!e.parent).forEach(e=>{let y=yearOf(e);if(!y&&e.kids){const ys=members(e).map(yearOf).filter(Boolean);if(ys.length)y=Math.min(...ys)}
+    if(!y){todo.push(e);return}const life=LIFE[e.ifc]||20;rows.push({e,y,life,end:y+life,val:valOf(e)})});
+  rows.sort((a,b)=>a.end-b.end);
+  const H=[["Durée de vie dépassée",r=>r.end<Y,"crit"],["Dans les 5 ans",r=>r.end>=Y&&r.end<=Y+5,"warn"],["Dans 5 à 10 ans",r=>r.end>Y+5&&r.end<=Y+10,"ok"],["Au-delà de 10 ans",r=>r.end>Y+10,"ok"]];
+  const hz=r=>H.find(h=>h[1](r));const anyVal=rows.some(r=>r.val>0);
+  openDoc("Plan de renouvellement",docHead("Plan de renouvellement · horizon 10 ans","Âge et renouvellement des équipements","Établi le "+fdate(TODAY_ISO))+
+    `<h2>Synthèse par horizon</h2>`+tbl(["Horizon","Équipements"].concat(anyVal?["Valeur de remplacement renseignée"]:[]),H.map(h=>{const xs=rows.filter(h[1]);return [`<span class="dv-s ${h[2]}">${h[0]}</span>`,String(xs.length)].concat(anyVal?[euro(xs.reduce((s,r)=>s+r.val,0))]:[])}))+
+    (anyVal?"":`<p>Pour obtenir un budget, renseigne la caractéristique « Valeur de remplacement » des équipements depuis leur onglet Relevé.</p>`)+
+    `<h2>Équipements datés (${rows.length})</h2>`+(rows.length?tbl(["Repère","Équipement","Mise en service","Durée de vie indicative","Fin de vie théorique","Horizon"].concat(anyVal?["Valeur de remplacement"]:[]),
+      rows.map(r=>[esc(r.e.rep),esc(r.e.name),String(r.y),r.life+" ans",String(r.end),`<span class="dv-s ${hz(r)[2]}">${hz(r)[0]}</span>`].concat(anyVal?[r.val?euro(r.val):"—"]:[]))):"<p>Aucun équipement n'a d'année de mise en service renseignée.</p>")+
+    (todo.length?`<h2>Année de mise en service à relever (${todo.length})</h2>`+tbl(["Repère","Équipement","Localisation"],todo.map(e=>[esc(e.rep),esc(e.name),esc(lvName(e)+" · "+e.room)]))+`<p>Ajoute la caractéristique « Mise en service » ou « Année de pose » à ces équipements pour les faire entrer dans le plan.</p>`:"")+
+    `<h2>Hypothèses</h2><p>Durées de vie indicatives par famille d'équipement, à ajuster selon l'état constaté sur site, les conditions d'exploitation et les préconisations des constructeurs. La fin de vie théorique est une aide à la programmation, pas une obligation de remplacement.</p>`);
+}
+
+// Étude de puissance souscrite, à partir des puissances maximales mensuelles
+const PALIERS=[3,6,9,12,15,18,24,30,36];
+function docPuissance(c){
+  const q=c.eq?byId[c.eq]:null;const R=q?readOf(q):null;const has=!!(R&&R.s&&R.u==="kVA");let body="";
+  if(!has){body=`<h2>Données manquantes</h2><p>Aucune puissance atteinte n'est enregistrée pour ce point de livraison. Il faut d'abord récupérer l'historique des puissances maximales, ou la courbe de charge, auprès du gestionnaire du réseau de distribution ou sur les factures des 12 derniers mois.</p>`}
+  else{const v=R.s[0][1];const mx=Math.max(...v),mn=Math.min(...v),avg=v.reduce((s,x)=>s+x,0)/v.length;const cible=mx*1.1;
+    const opt=cible<=36?PALIERS.find(p=>p>=cible):Math.ceil(cible);const gain=c.kva-opt;const kv=n=>String(Math.round(n*10)/10).replace(".",",")+" kVA";
+    const verdict=mx>c.kva?`La puissance souscrite a été <b>dépassée</b> (${kv(mx)} atteints pour ${kv(c.kva)} souscrits). Une hausse de la puissance souscrite est à étudier pour éviter les pénalités de dépassement.`
+      :gain>0?`Une <b>réduction de ${kv(gain)}</b> est envisageable : ${kv(opt)} au lieu de ${kv(c.kva)}, en gardant une marge de 10 % au-dessus de la pointe relevée.`
+      :cible>c.kva?`La puissance souscrite est <b>juste</b> : la pointe relevée (${kv(mx)}) laisse moins de 10 % de marge sous les ${kv(c.kva)} souscrits. Aucune réduction n'est possible, et les dépassements sont à surveiller.`
+      :`La puissance souscrite est <b>adaptée</b> : la pointe relevée, majorée de 10 %, atteint ${kv(cible)} pour ${kv(c.kva)} souscrits.`;
+    body=`<h2>Constat</h2>`+tbl(["Grandeur","Valeur"],[["Puissance souscrite",kv(c.kva)],["Puissance maximale atteinte sur 12 mois",kv(mx)+" · "+Math.round(mx/c.kva*100)+" % de la puissance souscrite"],["Puissance maximale mensuelle moyenne",kv(avg)],["Mois le plus faible",kv(mn)],["Pointe majorée de 10 %",kv(cible)],["Puissance cible",kv(opt)]])+
+      `<h2>Conclusion</h2><p>${verdict}</p>`+
+      (gain>0&&mx<=c.kva?`<h2>Économie annuelle</h2><p><label for="pw-price">Prix de la puissance souscrite, en € HT par kVA et par an (à lire sur la facture) : </label><input type="number" id="pw-price" min="0" step="0.01" style="width:110px;font:inherit;padding:4px"></p><p id="pw-save" data-gain="${gain}">Saisis ce prix pour obtenir l'économie annuelle sur la part fixe.</p>`:"")+
+      `<h2>Puissances maximales mensuelles</h2>`+tbl(["Mois","Puissance atteinte","Part de la puissance souscrite"],v.map((x,i)=>[MOIS[i],kv(x),Math.round(x/c.kva*100)+" %"]))+
+      `<h2>Limites de cette estimation</h2><p>Estimation fondée sur les puissances maximales mensuelles des 12 derniers mois. L'étude complète s'appuie sur la courbe de charge au pas de 10 minutes, sur les évolutions prévues de l'installation et sur la grille tarifaire du contrat, y compris les puissances par période tarifaire au-delà de 36 kVA. La puissance cible est à confirmer avant toute demande au fournisseur.</p>`}
+  openDoc("Étude de puissance souscrite",docHead("Abonnement électricité · "+c.label,"Étude de puissance souscrite","Établie le "+fdate(TODAY_ISO))+
+    tbl(["Contrat","Valeur"],[["Fournisseur",esc(c.supplier||"—")],["Référence",esc(c.ref||"—")],["Offre",esc(c.offer||"—")],["Équipement rattaché",q?esc(q.rep+" · "+q.name):"—"]])+body);
+  const inp=$("#pw-price");if(inp)inp.addEventListener("input",()=>{const p=Number(inp.value),o=$("#pw-save"),g=Number(o.dataset.gain);o.textContent=p>0?"Économie annuelle estimée sur la part fixe : "+Math.round(g*p).toLocaleString("fr-FR")+" € HT, soit "+String(Math.round(g*10)/10).replace(".",",")+" kVA × "+String(p).replace(".",",")+" € HT.":"Saisis ce prix pour obtenir l'économie annuelle sur la part fixe."});
+}
+
+// Signalement d'un problème depuis la fiche d'un équipement (occupant, agent, technicien)
+const sigBtn=e=>e.kids?"":`<div class="rel"><button class="chip" type="button" data-sdoc="sig">Signaler un problème sur cet équipement</button></div>`;
+function sigForm(e){
+  if(e.kids)return "";
+  return `<details class="madd" id="sig-box" ${state.sigOpen?"open":""}><summary>Signaler un problème</summary><form id="sig-form">
+    <label for="sg-t">Que se passe-t-il ?<textarea id="sg-t" name="t" rows="3" required maxlength="400" placeholder="Ex. : le disjoncteur de la cuisine déclenche plusieurs fois par jour"></textarea></label>
+    <label for="sg-n">Votre nom ou votre fonction (facultatif)<input type="text" id="sg-n" name="n" maxlength="60"></label>
+    <button type="submit">Envoyer le signalement</button></form></details>
+    <p class="note" id="sig-msg">${state.sigMsg?esc(state.sigMsg):SITE.alertEmail?"Le signalement est enregistré sur cet appareil, puis un courriel prérempli s'ouvre à destination du mainteneur.":"Le signalement est enregistré sur cet appareil. Aucune adresse de signalement n'est définie pour ce site."}</p>`;
+}
+document.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="sig-form")return;ev.preventDefault();const e=state.sel?byId[state.sel]:null;const t=f.t.value.trim();if(!e||e.kids||!t)return;
+  const who=f.n.value.trim();const o={ref:"SIG-"+Date.now().toString(36).toUpperCase(),eq:e.id,g:"warn",t:t+(who?" (signalé par "+who+")":""),a:"À qualifier par le mainteneur",s:"open",rap:""};
+  releve.obs.push(o);if(!saveReleve()){releve.obs.pop();state.sigMsg="Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.";renderPane();return}
+  e.obs.push(Object.assign({},o));state.sigOpen=false;
+  state.sigMsg=SITE.alertEmail?"Signalement "+o.ref+" enregistré sur cet appareil. Le courriel au mainteneur s'ouvre dans la messagerie : il reste à l'envoyer.":"Signalement "+o.ref+" enregistré sur cet appareil.";
+  renderKpis();renderTree();renderPane();
+  if(SITE.alertEmail){const body="Site : "+SITE.name+"\nÉquipement : "+e.rep+" · "+e.name+"\nLocalisation : "+lvName(e)+" · "+e.room+"\nRéférence : "+o.ref+"\n\n"+o.t+"\n\nFiche : "+ARTIFACT_URL+"#"+e.id;
+    location.href="mailto:"+SITE.alertEmail+"?subject="+encodeURIComponent("Signalement "+e.rep+" · "+SITE.name)+"&body="+encodeURIComponent(body)}});
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-sdoc],[data-pw]");if(!b)return;
+  if(b.dataset.pw){const c=contracts().find(x=>x.id===b.dataset.pw);if(c)docPuissance(c);return}
+  const k=b.dataset.sdoc;
+  if(k==="qr")docQrSheet();else if(k==="visite")docVisite();else if(k==="renouv")docRenouv();else if(k==="ics")dueIcs();
+  else if(k==="sig"){state.sigOpen=true;state.sigMsg="";setTab("verif");const x=$("#sg-t");if(x)x.focus()}
+});
+
+// ---------- Relevé : départs d'un tableau, locaux d'un site gardé sur l'appareil ----------
+function circHtml(e){
+  if(e.ifc!=="IfcElectricDistributionBoard")return "";const cs=e.circuits||[];
+  return `<h2 class="sub">Départs du tableau <span>${cs.length}</span></h2>
+    ${cs.map((c,i)=>`<div class="mrow"><span class="ref">${esc(c[0])}</span><span class="ref">${esc([c[1],c[2],c[3]].filter(Boolean).join(" · "))}</span><button class="chip" type="button" data-rvc="${i}" style="justify-self:end">Retirer</button><p>${esc(c[5])}${c[4]?" · "+esc(c[4]):""}</p></div>`).join("")||`<div class="empty">Aucun départ relevé. L'unifilaire se dessine dès le premier départ.</div>`}
+    <div class="madd"><form id="rv-circ">
+      <label for="rc-0">Repère du départ<input type="text" id="rc-0" name="c0" required maxlength="12" placeholder="Ex. : D7"></label>
+      <label for="rc-5">Destination<input type="text" id="rc-5" name="c5" required maxlength="60" placeholder="Ex. : prises de la salle"></label>
+      <label for="rc-1">Appareil de protection<input type="text" id="rc-1" name="c1" maxlength="40" placeholder="Ex. : disjoncteur"></label>
+      <label for="rc-2">Calibre<input type="text" id="rc-2" name="c2" maxlength="20" placeholder="Ex. : 20 A"></label>
+      <label for="rc-3">Courbe ou réglage<input type="text" id="rc-3" name="c3" maxlength="20" placeholder="Ex. : C"></label>
+      <label for="rc-4">Câble<input type="text" id="rc-4" name="c4" maxlength="40" placeholder="Ex. : 3G2,5 mm²"></label>
+      <button type="submit">Ajouter le départ</button></form></div>`;
+}
+function rvCircSave(e){
+  if(e.circuits&&!e.circuits.length)delete e.circuits;
+  if(e.custom){const a=releve.added.find(x=>x.id===e.id);if(a)a.circuits=e.circuits||[]}
+  else{if(!e.orig)e.orig={rep:e.rep,name:e.name,props:e.props};releve.edits[e.id]=Object.assign(releve.edits[e.id]||{rep:e.rep,name:e.name,props:e.props},{circuits:e.circuits||[]});e.edited=true}
+  const ok=saveReleve();renderPane();const m=$("#rv-msg");if(m)m.textContent=ok?"Départs enregistrés.":"Enregistrement impossible : le stockage de ce navigateur est plein ou désactivé.";
+}
+function rvCircAdd(f,e){const c=[0,1,2,3,4,5].map(i=>f["c"+i].value.trim().slice(0,60));if(!c[0]||!c[5])return;e.circuits=(e.circuits||[]).concat([c]).slice(0,60);rvCircSave(e)}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-rvc]");if(!b)return;const e=state.sel?byId[state.sel]:null;if(!e||!e.circuits)return;e.circuits=e.circuits.filter((c,i)=>i!==Number(b.dataset.rvc));rvCircSave(e)});
+function roomTools(){
+  const h=`<h2 class="sub">Locaux</h2>`;
+  if(!SITE_LOCAL)return h+`<p class="note">Les locaux d'un site de démonstration ne se modifient pas ici. Pour un site à toi, crée-le ou ouvre son fichier depuis « Mes sites ».</p>`;
+  if(state.room==null)return h+`<p class="note">Touche le sol d'un local dans la maquette pour le sélectionner, puis reviens dans cet onglet pour le renommer ou le diviser en deux.</p>`;
+  const [lv,name,x0,y0,x1,y1]=ROOMS[state.room];const w=Math.round((x1-x0)*100)/100,d=Math.round((y1-y0)*100)/100;const fr=n=>String(n).replace(".",",");
+  return h+`<p class="note">Local sélectionné : <b>${esc(name)}</b> · ${fr(w)} m de long × ${fr(d)} m de profondeur.</p>
+    <div class="madd"><form id="rv-room-name"><label for="rr-name">Nom du local<input type="text" id="rr-name" name="name" required maxlength="60" value="${esc(name)}"></label><button type="submit">Renommer</button></form></div>
+    <div class="madd"><form id="rv-room-split">
+      <label for="rr-dir">Cloison<select id="rr-dir" name="dir"><option value="x">Dans la longueur du local (${fr(w)} m)</option><option value="y">Dans la profondeur du local (${fr(d)} m)</option></select></label>
+      <label for="rr-d">Distance de la cloison depuis l'origine du local, en mètres<input type="number" id="rr-d" name="d" required min="0.5" step="0.05" placeholder="Ex. : 4,50"></label>
+      <label for="rr-a">Nom de la première partie<input type="text" id="rr-a" name="a" required maxlength="60" value="${esc(name)}"></label>
+      <label for="rr-b">Nom de la seconde partie<input type="text" id="rr-b" name="b" required maxlength="60" placeholder="Ex. : Réserve"></label>
+      <button type="submit">Diviser le local</button></form></div>`;
+}
+function roomApply(newRooms,pick){
+  const say=t=>{const m=$("#rv-msg");if(m)m.textContent=t};const i=state.room;const loc=localSites();const s=loc[SITE_ID];if(i==null||!s||!Array.isArray(s.rooms)||!s.rooms[i]){say("Local introuvable.");return}
+  const [lv,old]=s.rooms[i];const names=s.rooms.filter((r,k)=>k!==i&&r[0]===lv).map(r=>r[1]);
+  if(newRooms.some(r=>names.includes(r[1]))||(newRooms.length===2&&newRooms[0][1]===newRooms[1][1])){say("Un autre local de ce niveau porte déjà ce nom.");return}
+  s.rooms.splice(i,1,...newRooms);
+  const fix=(o,b)=>{if(o.level===lv&&o.room===old&&b)o.room=pick(b)};
+  (s.eq||[]).forEach(e=>fix(e,e.parts&&e.parts[0]&&e.parts[0].b));releve.added.forEach(a=>fix(a,a.b));
+  if(!saveLocalSites(loc)||!saveReleve()){say("Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.");return}
+  location.reload();
+}
+function rvRoomName(f){const n=f.name.value.trim().slice(0,60);if(!n||state.room==null)return;const r=ROOMS[state.room];roomApply([[r[0],n,r[2],r[3],r[4],r[5]]],()=>n)}
+function rvRoomSplit(f){
+  if(state.room==null)return;const [lv,name,x0,y0,x1,y1]=ROOMS[state.room];const dir=f.dir.value==="y"?"y":"x";const d=Number(String(f.d.value).replace(",","."));const len=dir==="x"?x1-x0:y1-y0;
+  const a=f.a.value.trim().slice(0,60),b=f.b.value.trim().slice(0,60);const m=$("#rv-msg");
+  if(!a||!b||!isFinite(d)||d<0.5||d>len-0.5){if(m)m.textContent="La cloison doit être à 0,50 m au moins de chaque bord du local ("+String(Math.round(len*100)/100).replace(".",",")+" m).";return}
+  const cut=Math.round(((dir==="x"?x0:y0)+d)*100)/100;
+  roomApply(dir==="x"?[[lv,a,x0,y0,cut,y1],[lv,b,cut,y0,x1,y1]]:[[lv,a,x0,y0,x1,cut],[lv,b,x0,cut,x1,y1]],bb=>((dir==="x"?(bb[0]+bb[3])/2:(bb[1]+bb[4])/2)<cut?a:b));
+}
+
 // ---------- Relevé sur site : formulaires ----------
 const rvSlug=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,16)||"EQ";
 const rvProps=txt=>{const o={};String(txt||"").split("\n").forEach(l=>{const i=l.indexOf(":");if(i>0){const k=l.slice(0,i).trim().slice(0,40),v=l.slice(i+1).trim().slice(0,200);if(k&&v)o[k]=v}});return o};
@@ -937,8 +1138,9 @@ function relevePane(e){
         <label for="rv-props">Caractéristiques (une par ligne, « nom : valeur »)<textarea id="rv-props" name="props" rows="4" placeholder="Protection de tête : 63 A"></textarea></label>
         <button type="submit">Ajouter au relevé</button></form></div>
       ${releve.added.length?`<h2 class="sub">Équipements ajoutés <span>${releve.added.length}</span></h2><div class="kidgrid">${releve.added.filter(a=>byId[a.id]).map(a=>`<button class="chip" type="button" data-eq="${esc(a.id)}">${esc(byId[a.id].rep)}</button>`).join("")}</div>`:""}
+      ${roomTools()}
       <h2 class="sub">Fichier de relevé</h2>
-      <div class="row rv-row"><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
+      <div class="row rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
       <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations, les interventions et les abonnements saisis. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». Les photos n'y sont pas.</p>${warn}`;
   }
   const head=`<div class="eq-head"><span class="lot"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${esc(LOTS[e.lot].name)} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">${esc(LEVELS.find(l=>l.id===e.level).name)} · ${esc(e.room)}${e.custom?" · ajouté au relevé":e.edited?" · fiche corrigée au relevé":""}</span></div>`;
@@ -948,12 +1150,12 @@ function relevePane(e){
       <label for="rv-props">Caractéristiques (une par ligne, « nom : valeur »)<textarea id="rv-props" name="props" rows="7">${esc(rvPropsTxt(e.props))}</textarea></label>
       <button type="submit">Enregistrer la fiche</button></form></div>
     <div class="row rv-row">${e.custom?`<button class="chip" type="button" data-rv="place">Déplacer dans la maquette</button><button class="chip" type="button" data-rv="del">${state.rvDel===e.id?"Confirmer la suppression":"Supprimer du relevé"}</button>`:e.edited?`<button class="chip" type="button" data-rv="revert">Rétablir la fiche d'origine</button>`:""}</div>
-    <h2 class="sub">Signaler une observation</h2>
+    ${circHtml(e)}${e.kids?`<p class="note">Pour signaler une observation, ouvre un objet unitaire de cet ensemble.</p>`:""}<div ${e.kids?"hidden":""}><h2 class="sub">Signaler une observation</h2>
     <div class="madd"><form id="rv-obs">
       <label for="rv-ot">Constat<textarea id="rv-ot" name="t" rows="3" required maxlength="400" placeholder="Ex. : absence de repérage des départs"></textarea></label>
       <label for="rv-oa">Action proposée<input type="text" id="rv-oa" name="a" maxlength="200" placeholder="Ex. : étiquetage des départs"></label>
       <label for="rv-og">Priorité<select id="rv-og" name="g"><option value="warn">À traiter</option><option value="crit">Prioritaire</option></select></label>
-      <button type="submit">Ajouter l'observation</button></form></div>
+      <button type="submit">Ajouter l'observation</button></form></div></div>
     <p class="note" id="rv-msg"></p>${warn}`;
 }
 function rvReload(id){if(id)location.hash="#"+id;location.reload()}
@@ -970,7 +1172,7 @@ function rvAdd(f){
 function rvEdit(f,e){
   const rep=f.rep.value.trim().slice(0,16)||e.rep,name=f.name.value.trim()||e.name,props=rvProps(f.props.value);
   if(e.custom){const a=releve.added.find(x=>x.id===e.id);if(a){a.rep=rep;a.name=name;a.props=props}}
-  else{if(!e.orig)e.orig={rep:e.rep,name:e.name,props:e.props};releve.edits[e.id]={rep,name,props};e.edited=true}
+  else{if(!e.orig)e.orig={rep:e.rep,name:e.name,props:e.props};releve.edits[e.id]=Object.assign(releve.edits[e.id]||{},{rep,name,props});e.edited=true}
   e.rep=rep;e.name=name;e.props=props;const ok=saveReleve();renderTree();renderPane();
   const m=$("#rv-msg");if(m)m.textContent=ok?"Fiche enregistrée.":"Enregistrement impossible : le stockage de ce navigateur est plein ou désactivé.";
 }
@@ -1017,7 +1219,7 @@ function rvImport(file){
   rd.readAsText(file);
 }
 document.addEventListener("submit",ev=>{const f=ev.target;if(!f.id||f.id.indexOf("rv-")!==0)return;ev.preventDefault();const e=state.sel?byId[state.sel]:null;
-  if(f.id==="rv-add")rvAdd(f);else if(f.id==="rv-edit"&&e)rvEdit(f,e);else if(f.id==="rv-obs"&&e)rvObs(f,e)});
+  if(f.id==="rv-add")rvAdd(f);else if(f.id==="rv-edit"&&e)rvEdit(f,e);else if(f.id==="rv-obs"&&e)rvObs(f,e);else if(f.id==="rv-circ"&&e)rvCircAdd(f,e);else if(f.id==="rv-room-name")rvRoomName(f);else if(f.id==="rv-room-split")rvRoomSplit(f)});
 document.addEventListener("change",ev=>{if(ev.target.id==="rv-import"){const f=ev.target.files&&ev.target.files[0];if(f)rvImport(f)}});
 document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("label.filebtn")&&ev.target.querySelector("#rv-import")){ev.preventDefault();$("#rv-import").click()}});
 function rvPlacing(id){state.placing=id;const b=$("#placebar");b.hidden=!id;if(id)$("#placebar-t").textContent="Touche le sol du local où placer "+byId[id].rep+"."}
@@ -1144,6 +1346,7 @@ function cleanSite(s){
   if(s.ssi&&typeof s.ssi==="object"){s.ssi={ids:(Array.isArray(s.ssi.ids)?s.ssi.ids:[]).filter(i=>ids.has(i)),cmsi:ids.has(s.ssi.cmsi)?s.ssi.cmsi:"",note:str(s.ssi.note,160),das:(Array.isArray(s.ssi.das)?s.ssi.das:[]).filter(d=>Array.isArray(d)&&ids.has(d[0])).map(d=>[d[0],str(d[1],100),str(d[2],40)])};if(!s.ssi.ids.length)delete s.ssi}else delete s.ssi;
   s.contracts=(Array.isArray(s.contracts)?s.contracts:[]).filter(c=>c&&ID.test(c.id||"")&&["elec","eau","gaz","telecom","autre"].includes(c.type)).slice(0,60).map(c=>({id:c.id,type:c.type,label:str(c.label,120)||"Abonnement",supplier:str(c.supplier,120),network:str(c.network,120),ref:str(c.ref,80),offer:str(c.offer,160),
     kva:num(c.kva)&&c.kva>0?c.kva:0,end:DATE.test(c.end||"")?c.end:"",cost:str(c.cost,80),contact:str(c.contact,120),eq:ids.has(c.eq)?c.eq:"",note:str(c.note,300)}));
+  s.alertEmail=/^[^\s@<>"'?&]+@[^\s@<>"'?&]+\.[A-Za-z]{2,}$/.test(s.alertEmail||"")?s.alertEmail:"";
   s.start=ids.has(s.start)?s.start:""; s.welcome=(Array.isArray(s.welcome)?s.welcome:[]).filter(w=>Array.isArray(w)&&ids.has(w[0])).slice(0,4).map(w=>[w[0],str(w[1],60)]);
   return null;
 }
@@ -1160,6 +1363,19 @@ async function showSites(message){
       <div class="site-grid">${pub.map(p=>card(p.id===DEFAULT_SITE?"./":"?site="+encodeURIComponent(p.id),p.eyebrow,p.name,(p.address||"")+" · "+p.objects+" objets suivis",`<span class="site-tag">Données fictives</span>`)).join("")||`<p class="note">Liste des sites de démonstration indisponible hors connexion.</p>`}</div>
       <h2>Sites sur cet appareil</h2>
       ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`)}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
+      <details class="site-new"><summary>Créer un site</summary><form id="site-new">
+        <label for="sn-name">Nom du site<input type="text" id="sn-name" name="name" required maxlength="120" placeholder="Ex. : Restaurant Le Quai"></label>
+        <label for="sn-cat">Type d'établissement<input type="text" id="sn-cat" name="cat" maxlength="120" placeholder="Ex. : ERP type N, 5e catégorie"></label>
+        <label for="sn-adr">Adresse<input type="text" id="sn-adr" name="adr" maxlength="160"></label>
+        <label for="sn-op">Exploitant<input type="text" id="sn-op" name="op" maxlength="120"></label>
+        <label for="sn-mail">Adresse de signalement du mainteneur (facultatif)<input type="email" id="sn-mail" name="mail" maxlength="120"></label>
+        <label for="sn-w">Longueur du bâtiment, en mètres<input type="number" id="sn-w" name="w" required min="2" max="500" step="0.1"></label>
+        <label for="sn-d">Profondeur du bâtiment, en mètres<input type="number" id="sn-d" name="d" required min="2" max="500" step="0.1"></label>
+        <label for="sn-n">Nombre de niveaux, rez-de-chaussée compris<input type="number" id="sn-n" name="n" required min="1" max="12" step="1" value="1"></label>
+        <label for="sn-h">Hauteur d'étage, en mètres<input type="number" id="sn-h" name="h" required min="2.5" max="12" step="0.1" value="3.6"></label>
+        <label for="sn-roof" class="chk"><input type="checkbox" id="sn-roof" name="roof" checked> Ajouter un niveau « Toiture » pour les équipements en terrasse</label>
+        <button class="btn-cta" type="submit">Créer le site</button></form>
+        <p class="note">Le site démarre avec un seul local par niveau, aux dimensions du bâtiment. Tu le divises ensuite en locaux depuis l'onglet Relevé de la maquette.</p></details>
       <div class="site-actions"><label class="btn-cta" tabindex="0" id="site-open">Ouvrir un fichier de site<input type="file" accept="application/json,.json" id="site-file" hidden></label><a class="btn-sec" href="sites/modele.json" download="modele-site-registre-vivant.json">Télécharger le modèle de site</a></div>
       <p class="note">Un site ouvert depuis un fichier reste sur cet appareil : rien n'est envoyé sur internet. Le retirer efface aussi son relevé et ses photos sur cet appareil.</p>
       <div class="foot"><span>Registre Vivant · NT Ingénierie · <a href="mailto:be-tce@nt-ing.fr" style="color:inherit">be-tce@nt-ing.fr</a> · 01 89 16 87 90</span></div>`;
@@ -1169,6 +1385,18 @@ async function showSites(message){
     if(el.dataset.rm!==k){el.dataset.rm=k;draw("");return}
     const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
     delete el.dataset.rm;draw("Site retiré de cet appareil.")});
+  el.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="site-new")return;ev.preventDefault();
+    const name=f.name.value.trim(),w=Number(f.w.value),d=Number(f.d.value),n=Math.round(Number(f.n.value)),H=Number(f.h.value);
+    if(!name||!(w>=2&&w<=500)||!(d>=2&&d<=500)||!(n>=1&&n<=12)||!(H>=2.5&&H<=12)){draw("Renseigne le nom, les dimensions, le nombre de niveaux et la hauteur d'étage.");return}
+    const levels=[];for(let i=0;i<n;i++)levels.push(i===0?{id:"RDC",name:"Rez-de-chaussée",short:"RDC",z:0}:{id:"R"+i,name:"Étage R+"+i,short:"R+"+i,z:Math.round(i*H*100)/100});
+    const rooms=levels.map(l=>[l.id,"Plateau "+l.short,0,0,w,d]);if(f.roof.checked)levels.push({id:"TT",name:"Toiture",short:"Toiture",z:Math.round(n*H*100)/100});
+    const cat=f.cat.value.trim();const base=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,28)||"site";
+    const loc=localSites();let id=base,k=2;while(pubIds.has(id)||id===DEFAULT_SITE||Object.prototype.hasOwnProperty.call(loc,id))id=base+"-"+(k++);
+    const s={format:"registre-vivant-site",version:1,id,ref:base.replace(/-/g,"").slice(0,3).toUpperCase(),demo:false,name,eyebrow:[cat,n+" niveau"+(n>1?"x":"")+(f.roof.checked?" + toiture":"")].filter(Boolean).join(" · "),sub:"Maquette d'exploitation",
+      address:f.adr.value.trim(),category:cat,operator:f.op.value.trim(),alertEmail:f.mail.value.trim(),H,size:[w,d],levels,rooms,eq:[],reports:[],maint:{},power:{},read:{},contracts:[]};
+    const err=cleanSite(s);if(err){draw(err);return}
+    loc[id]=s;if(!saveLocalSites(loc)){draw("Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.");return}
+    location.href="?site="+encodeURIComponent(id)});
   el.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.id==="site-open"){ev.preventDefault();document.getElementById("site-file").click()}});
   el.addEventListener("change",ev=>{if(ev.target.id!=="site-file")return;const f=ev.target.files&&ev.target.files[0];if(!f)return;
     if(f.size>4e6){draw("Fichier trop volumineux pour être gardé sur cet appareil (4 Mo au plus).");return}
