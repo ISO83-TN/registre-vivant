@@ -89,6 +89,25 @@ main.grid{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,
 .placebar{position:absolute;left:10px;right:10px;top:10px;z-index:3;background:var(--panel);border:1px solid var(--brand);border-left:4px solid var(--brand);border-radius:6px;padding:8px 10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .placebar button{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
 .rv-row{display:flex;gap:8px;flex-wrap:wrap}
+.tools #b-releve.dirty::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#19171C;margin-left:6px;vertical-align:middle}
+.note.bk.warn{border-left:4px solid var(--warn);padding-left:8px}
+.madd label.chk{flex-direction:row;align-items:flex-start;gap:8px;color:var(--fg);font-size:13px;min-height:32px}
+.madd label.chk input{min-height:0;width:18px;height:18px;flex:none;margin:1px 0 0}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px}
+.qrow select,.qrow input{font:inherit;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px;min-height:36px;min-width:0}
+.ph-list{display:flex;flex-direction:column;gap:12px}
+.ph-cap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}
+.ph-cap input{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:5px;min-height:36px;min-width:0}
+.site-stat{font-size:13px}.site-stat b.warn{color:var(--warn)}.site-stat b.crit{color:var(--crit)}
+.tour{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;width:min(720px,calc(100% - 24px));background:#19171C;color:#fff;border-top:3px solid var(--brand);border-radius:6px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.tour-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:220px;font-size:13px}
+.tour-t>span:first-child{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#C9C6CF}
+.tour-t b{font-family:var(--f-display);font-weight:600;font-size:17px}
+.tour-b{display:flex;gap:6px;flex-wrap:wrap}
+.tour-b button{min-height:40px;padding:6px 12px;border:1px solid #6F6C76;background:transparent;color:#fff;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.tour-b button.go{background:var(--brand);border-color:var(--brand);color:#19171C;border-radius:0;font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.tour-b button:disabled{opacity:.4;cursor:default}
+body.dv-open .tour{display:none}
 .qr-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .qr-l{border:1.5px solid #111;border-top:5px solid #F48422;border-radius:6px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;text-align:center;break-inside:avoid;color:#111;background:#fff}
 .qr-l b{font-family:var(--f-mono);font-size:13px}
@@ -245,6 +264,7 @@ figure.photo figcaption a{color:inherit}
 
 <div class="sites" id="sites" hidden></div>
 <div class="app" id="app" hidden>
+<div class="tour" id="tour" hidden role="region" aria-label="Visite guidée"><div class="tour-t"><span id="tour-n"></span><b id="tour-h"></b><span id="tour-t"></span></div><div class="tour-b"><button type="button" id="tour-prev" data-rv2="tourprev">Précédent</button><button type="button" id="tour-next" class="go" data-rv2="tournext">Suivant</button><button type="button" data-rv2="tourend">Quitter</button></div></div>
   <header class="bar">
     <div class="brand">
       <span class="logo"><em>NT</em> Ingénierie · Registre Vivant <a class="sites-link" href="?sites">Mes sites</a></span>
@@ -361,10 +381,14 @@ const TECH={ // compléments des fiches techniques
 };
 
 // ---------- Relevé sur site (ajouts, corrections et signalements enregistrés dans ce navigateur) ----------
+const DKEY="registre-vivant-sauvegarde-v1"+SK;
+let bk={dirty:null,last:null}; try{const b=JSON.parse(localStorage.getItem(DKEY)||"null");if(b&&typeof b==="object")bk={dirty:typeof b.dirty==="string"?b.dirty:null,last:typeof b.last==="string"?b.last:null}}catch(e){}
+function markDirty(){if(!bk.dirty){bk.dirty=new Date().toISOString();try{localStorage.setItem(DKEY,JSON.stringify(bk))}catch(e){}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}bkBadge()}
+function markSaved(){bk={dirty:null,last:new Date().toISOString()};try{localStorage.setItem(DKEY,JSON.stringify(bk))}catch(e){}bkBadge()}
 const RKEY="registre-vivant-releve-v1"+SK;
 let releve={added:[],edits:{},obs:[]};
 try{const r=JSON.parse(localStorage.getItem(RKEY)||"null");if(r&&typeof r==="object")releve={added:Array.isArray(r.added)?r.added:[],edits:r.edits&&typeof r.edits==="object"?r.edits:{},obs:Array.isArray(r.obs)?r.obs:[]}}catch(e){}
-const saveReleve=()=>{try{localStorage.setItem(RKEY,JSON.stringify(releve));return true}catch(e){return false}};
+const saveReleve=()=>{markDirty();try{localStorage.setItem(RKEY,JSON.stringify(releve));return true}catch(e){return false}};
 const RTYPES=[
   ["tableau","Tableau électrique","ELEC","IfcElectricDistributionBoard","TD"],["luminaire","Luminaire","ELEC","IfcLightFixture","LUM"],["prise","Prise ou point d'utilisation","ELEC","IfcOutlet","PC"],
   ["baie","Baie ou coffret courants faibles","CFA","IfcCommunicationsAppliance","BAIE"],
@@ -397,7 +421,7 @@ releve.obs.forEach(o=>{const e=o&&byId[o.eq];if(e&&typeof o.ref==="string"&&type
 const KEY="jumeau-tilleuls-v1"+SK;
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){saved={}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+const save=()=>{markDirty();try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
 EQ.forEach(e=>e.obs.forEach(o=>{o.eq=e.id;if(saved[o.ref])o.s=saved[o.ref];
   if(!o.rap||!repById[o.rap])o.rap=""}));
 const ALLOBS=()=>EQ.flatMap(e=>e.obs);
@@ -481,7 +505,9 @@ function inRoom(e,p,i){const [lv,name,x0,y0,x1,y1]=ROOMS[i];if(e.kids||partLevel
   return p.b[0]<x1-.05&&p.b[3]>x0+.05&&p.b[1]<y1-.05&&p.b[4]>y0+.05}
 const roomEq=i=>EQ.filter(e=>e.parts.some(p=>inRoom(e,p,i)));
 const roomIdx=(lv,name)=>ROOMS.findIndex(r=>r[0]===lv&&r[1]===name);
-function applyVisibility(){
+const fonds={};
+function applyVisibility(){applyVisibility0();fondVis()}
+function applyVisibility0(){
   if(state.room!=null){const ri=state.room;
     LEVELS.forEach(L=>archi[L.id].forEach(o=>o.visible=false)); roomArchi[ri].forEach(o=>o.visible=state.lots.ARCHI);
     roomFloors.forEach((f,i)=>{f.material.opacity=i===ri?.22:0});
@@ -607,12 +633,13 @@ function sldSvg(e,hl){hl=hl||[];
 }
 
 // ---------- Photos ----------
-function savePhotos(){try{localStorage.setItem(PHKEY,JSON.stringify(photos));return true}catch(e){return false}}
+function savePhotos(){markDirty();try{localStorage.setItem(PHKEY,JSON.stringify(photos));return true}catch(e){return false}}
 function addPhoto(id,file){
   const url=URL.createObjectURL(file); const img=new Image();
   img.onload=()=>{const M=1000,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    photos[id]={d:c.toDataURL("image/jpeg",0.78),dt:new Date().toLocaleDateString("fr-FR")};
+    const nw={d:c.toDataURL("image/jpeg",0.78),dt:new Date().toLocaleDateString("fr-FR")};const P=photos[id];
+    if(!P)photos[id]=nw;else P.more=(P.more||[]).concat([nw]).slice(0,3);
     const ok=savePhotos(); renderPane(); if(!ok){const m=$("#ph-msg");if(m)m.textContent="Photo affichée, mais le navigateur n'a plus de place pour la garder : elle disparaîtra au rechargement."}};
   img.onerror=()=>{URL.revokeObjectURL(url);const m=$("#ph-msg");if(m)m.textContent="Ce fichier n'a pas pu être lu comme une image."};
   img.src=url;
@@ -721,7 +748,7 @@ const MOIS=["nov.","déc.","janv.","févr.","mars","avr.","mai","juin","juil.","
 const READ=SITE.read;
 const readOf=e=>READ[e.id]||(e.parent&&READ[e.parent])||null;
 function tabsFor(e){
-  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["due","Échéances"],["abo","Abonnements"],["releve","Relevé"]];
+  if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["due","Échéances"],["abo","Abonnements"],["quote","Devis"],["releve","Relevé"]];
   const t=[["fiche","Fiche"],["photo","Photo"]];
   if(e.circuits)t.push(["sld","Unifilaire"]); else if(feedOf(e))t.push(["sld","Alimentation"]);
   if(SITE.ssi&&SITE.ssi.ids.includes(e.parent||e.id))t.push(["ssi","Synoptique SSI"]);
@@ -777,6 +804,7 @@ function renderPane(){
   if(t==="releve"){p.innerHTML=relevePane(e);return}
   if(t==="abo"){p.innerHTML=aboPane(e);return}
   if(t==="due"&&!e){p.innerHTML=duePane();return}
+  if(t==="quote"&&!e){p.innerHTML=quotePane();return}
   if(t==="ctrl"&&!e){
     p.innerHTML=`<div class="eq-head"><span class="lot">Registre de sécurité · tous lots</span><h3>Contrôles réglementaires</h3><span class="loc">Échéancier au ${fdate(TODAY_ISO)}${SITE.demo?" · organismes et intervenants fictifs":""}</span></div>
       <div class="rel"><button class="chip" type="button" data-docreg="1">Éditer le registre de sécurité</button></div>
@@ -807,7 +835,7 @@ function renderPane(){
       ${SITE.welcome.length?`<p>Pour commencer : ${SITE.welcome.map(w=>`<button class="chip" type="button" data-eq="${w[0]}">${esc(w[1])}</button>`).join(" ")}</p>`:""}
       <p>L'onglet Registre liste les observations de tous les rapports ; l'onglet Contrôles donne l'échéancier réglementaire et ouvre chaque rapport.</p>
       <h2 class="sub">Documents du site</h2>
-      <div class="rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-sdoc="qr">Planche d'étiquettes QR</button><button class="chip" type="button" data-sdoc="renouv">Plan de renouvellement</button><button class="chip" type="button" data-docreg="1">Registre de sécurité</button></div>
+      <div class="rv-row"><button class="chip" type="button" data-rv2="tour">Visite guidée</button><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-sdoc="qr">Planche d'étiquettes QR</button><button class="chip" type="button" data-sdoc="renouv">Plan de renouvellement</button><button class="chip" type="button" data-docreg="1">Registre de sécurité</button></div>
       <p class="note">La planche d'étiquettes reprend les lots et les niveaux affichés. L'étude de puissance souscrite s'ouvre depuis l'onglet Abonnements.</p></div>`;
     return;
   }
@@ -831,7 +859,7 @@ function renderPane(){
       if(f&&f.board){p.innerHTML=head+`<dl class="props"><dt>Alimenté par</dt><dd>${esc(f.txt)}</dd></dl><p class="note">Départ surligné sur l'unifilaire du tableau :</p><div class="sld">${sldSvg(f.board,f.circ)}</div><div class="rel"><button class="chip" type="button" data-eq="${f.board.id}">Ouvrir le tableau ${esc(f.board.rep)}</button></div>`;return}
       if(f&&f.poe){p.innerHTML=head+`<dl class="props"><dt>Alimentation</dt><dd>${esc(f.txt)}</dd></dl><p class="note">Alimenté par le câble réseau (PoE) depuis le commutateur de la baie de brassage.</p>${byId["BAIE-VDI"]?`<div class="rel"><button class="chip" type="button" data-eq="BAIE-VDI">BAIE-01 · baie de brassage</button></div>`:""}`;return}
       p.innerHTML=head+`<div class="empty">Équipement non alimenté électriquement.</div>`;return}
-    p.innerHTML=head+`<div class="sld">${sldSvg(e)}</div><p class="note">Les départs qui alimentent un autre tableau ouvrent ce tableau d'un clic dans l'arborescence.</p>`;
+    p.innerHTML=head+`<div class="sld">${sldSvg(e)}</div><div class="rel"><button class="chip" type="button" data-rv2="bilan">Bilan de puissance du tableau</button></div><p class="note">Les départs qui alimentent un autre tableau ouvrent ce tableau d'un clic dans l'arborescence.</p>`;
   } else if(t==="ctrl"){
     p.innerHTML=head+`<p class="note">Contrôles réglementaires qui portent sur cet équipement.</p>`+repsFor(e).sort((a,b)=>a.next<b.next?-1:1).map(r=>ctlCard(r,e)).join("");
   } else if(t==="ssi"){
@@ -844,19 +872,24 @@ function renderPane(){
     p.innerHTML=head+(m?`<dl class="props"><dt>Périodicité</dt><dd>${esc(m.per)}</dd><dt>Intervenant</dt><dd>${esc(m.by)}</dd><dt>Prochaine échéance</dt><dd>${fdate(m.next)} <span class="pill ${mc==="crit"?"open":mc==="warn"?"prog":"done"}">${ml}</span></dd></dl>`:`<div class="empty">Pas de plan de maintenance propre à cet objet.</div>`)+
       `<h2 class="sub">Journal des interventions <span>${log.length}</span></h2>${log.map(r=>`<div class="mrow"><span class="ref">${fdate(r[0])}</span><span class="pill ${r[1]==="Correctif"?"prog":"done"}">${esc(r[1])}</span><p>${esc(r[2])}</p></div>`).join("")||`<div class="empty">Aucune intervention enregistrée.</div>`}
       <details class="madd"><summary>Consigner une intervention</summary><form id="m-form"><label>Date <input type="date" name="d" value="${TODAY_ISO}" required></label><label>Nature <select name="t"><option>Préventif</option><option>Correctif</option><option>Contrôle</option><option>Relevé</option></select></label><label>Compte rendu <textarea name="c" rows="3" required placeholder="Ce qui a été fait, mesures, pièces remplacées"></textarea></label><button type="submit">Enregistrer</button></form><p class="note">Dans cette démo, l'intervention est gardée dans ce navigateur. Sur la plateforme, le technicien la saisit depuis le QR code de l'équipement.</p></details>`;
-    $("#m-form").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.target);(mAdd[e.id]=mAdd[e.id]||[]).push([f.get("d"),f.get("t"),f.get("c")]);try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(err){}renderPane()});
+    $("#m-form").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.target);(mAdd[e.id]=mAdd[e.id]||[]).push([f.get("d"),f.get("t"),f.get("c")]);markDirty();try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(err){}renderPane()});
   } else if(t==="verif"){
     const ol=obsOf(e);
     p.innerHTML=head+(ol.length?ol.map(o=>obsHtml(o,!!e.kids)).join(""):`<div class="empty">Aucune observation sur cet équipement.</div>`)+sigForm(e);
   } else if(t==="photo"){
-    const ph=photos[e.id], st=stockOf(e);
-    p.innerHTML=head+`<figure class="photo">${ph?`<img src="${ph.d}" alt="Photo de ${esc(e.rep)} sur site">`:st?`<img src="${st.src}" alt="Photo d'illustration : ${esc(st.alt||e.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${illus(e)}</span>`:illus(e)}
-      <figcaption>${ph?`Photo du ${esc(ph.dt)} · enregistrée dans ce navigateur`:st?`Photo d'illustration (pas l'équipement du site) · ${esc(st.author)} · <a href="${st.page}" target="_blank" rel="noopener">${esc(st.lic)}</a> · Wikimedia Commons`:`Illustration du type d'équipement · pas encore de photo du site`}</figcaption></figure>
-      <div class="row"><label class="chip filebtn" tabindex="0">${ph?"Remplacer la photo":"Prendre ou ajouter une photo"}<input type="file" accept="image/*" capture="environment" id="ph-in" hidden></label>${ph?`<button class="chip" type="button" id="ph-del">Supprimer la photo</button>`:""}</div>
-      <p class="note" id="ph-msg">Sur téléphone, le bouton ouvre l'appareil photo : le technicien photographie l'équipement sur place et la photo reste attachée à sa fiche. Dans cette démo, elle est gardée dans ton navigateur uniquement.</p>`;
-    $("#ph-in").addEventListener("change",ev=>{const f=ev.target.files&&ev.target.files[0];if(f)addPhoto(e.id,f)});
-    const lb=$(".filebtn");lb.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();$("#ph-in").click()}});
-    if(ph)$("#ph-del").addEventListener("click",()=>{delete photos[e.id];savePhotos();renderPane();renderTree()});
+    const ph=photos[e.id], st=stockOf(e); const all=ph?[ph].concat(Array.isArray(ph.more)?ph.more:[]):[];
+    p.innerHTML=head+(ph?`<div class="ph-list">${all.map((x,i)=>`<figure class="photo"><img src="${x.d}" alt="Photo ${i+1} de ${esc(e.rep)} sur site"><figcaption>Photo du ${esc(x.dt)} · enregistrée dans ce navigateur</figcaption>
+        <div class="ph-cap"><label for="ph-c${i}">Légende</label><input type="text" id="ph-c${i}" data-phcap="${i}" maxlength="80" value="${esc(x.cap||"")}" placeholder="Ex. : plaque signalétique"><button class="chip" type="button" data-phdel="${i}">Supprimer</button></div></figure>`).join("")}</div>`
+      :`<figure class="photo">${st?`<img src="${st.src}" alt="Photo d'illustration : ${esc(st.alt||e.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${illus(e)}</span>`:illus(e)}
+      <figcaption>${st?`Photo d'illustration (pas l'équipement du site) · ${esc(st.author)} · <a href="${st.page}" target="_blank" rel="noopener">${esc(st.lic)}</a> · Wikimedia Commons`:`Illustration du type d'équipement · pas encore de photo du site`}</figcaption></figure>`)+
+      `<div class="row">${all.length<4?`<label class="chip filebtn" tabindex="0">${ph?"Ajouter une photo":"Prendre ou ajouter une photo"}<input type="file" accept="image/*" capture="environment" id="ph-in" hidden></label>`:""}</div>
+      <p class="note" id="ph-msg">Jusqu'à 4 photos par équipement, chacune avec sa légende : vue d'ensemble, plaque signalétique, défaut constaté. Sur téléphone, le bouton ouvre l'appareil photo. Les photos restent dans ce navigateur et partent avec la sauvegarde du relevé.</p>`;
+    const inp=$("#ph-in");if(inp){inp.addEventListener("change",ev=>{const f=ev.target.files&&ev.target.files[0];if(f)addPhoto(e.id,f)});
+      const lb=p.querySelector(".filebtn");lb.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();inp.click()}})}
+    p.querySelectorAll("[data-phcap]").forEach(el=>el.addEventListener("change",()=>{const i=Number(el.dataset.phcap);const P=photos[e.id];const x=P&&(i===0?P:(P.more||[])[i-1]);if(x){x.cap=el.value.trim().slice(0,80);savePhotos()}}));
+    p.querySelectorAll("[data-phdel]").forEach(el=>el.addEventListener("click",()=>{const i=Number(el.dataset.phdel);const P=photos[e.id];if(!P)return;
+      if(i===0){const m=Array.isArray(P.more)?P.more:[];if(m.length){const n=m.shift();n.more=m;photos[e.id]=n}else delete photos[e.id]}else P.more.splice(i-1,1);
+      savePhotos();renderPane();renderTree()}));
   } else if(t==="qr"){
     const url=ARTIFACT_URL+"#"+e.id;
     p.innerHTML=head+`<div class="qrwrap"><div class="qrcard"><div id="qr"></div><div class="r">${esc(e.rep)}</div><div class="n">${esc(e.name)}</div><div class="n">Scanner pour ouvrir la fiche à jour</div></div>
@@ -897,7 +930,7 @@ function normAbo(c){
     end:/^\d{4}-\d{2}-\d{2}$/.test(c.end||"")?c.end:"",cost:s(c.cost,80),contact:s(c.contact,120),eq:byId[c.eq]?c.eq:"",note:s(c.note,300),local:true};
 }
 let aAdd=[]; try{const a=JSON.parse(localStorage.getItem(AKEY)||"[]");if(Array.isArray(a))aAdd=a.map(normAbo).filter(Boolean)}catch(e){aAdd=[]}
-const saveAbo=()=>{try{localStorage.setItem(AKEY,JSON.stringify(aAdd));return true}catch(e){return false}};
+const saveAbo=()=>{markDirty();try{localStorage.setItem(AKEY,JSON.stringify(aAdd));return true}catch(e){return false}};
 const contracts=()=>SITE.contracts.concat(aAdd.filter(c=>!SITE.contracts.some(x=>x.id===c.id)));
 const aboFor=e=>contracts().filter(c=>c.eq&&(c.eq===e.id||c.eq===e.parent));
 function aboStatus(c){if(!c.end)return ["ok","Sans échéance"];const n=days(c.end);return n<0?["crit","Échu"]:n<=90?["warn","À renouveler"]:["ok","En cours"]}
@@ -968,7 +1001,7 @@ function docVisite(){
     `<h2>Observations à lever (${open.length})</h2>`+(open.length?tbl(["Réf.","Équipement","Constat","Priorité","Action","Origine"],open.map(o=>[o.ref,esc(byId[o.eq].rep+" · "+byId[o.eq].room),esc(o.t),o.g==="crit"?"<b>Prioritaire</b>":"À traiter",esc(o.a),sig.has(o.ref)?"Relevé sur site":o.rap?"Rapport "+esc(repById[o.rap].num):"Signalement"])):"<p>Aucune observation à lever.</p>")+
     (REPORTS.length?`<h2>Contrôles réglementaires</h2>`+tbl(["Installation","Périodicité","Dernière","Prochaine","Statut"],REPORTS.map(r=>{const [sc,sl]=repStatus(r);return [esc(r.t),esc(r.per),fdate(r.date),fdate(r.next),`<span class="dv-s ${sc}">${sl}</span>`]})):"")+
     (cs.length?`<h2>Abonnements et contrats</h2>`+tbl(["Type","Intitulé","Fournisseur","Référence","Puissance souscrite","Échéance"],cs.map(c=>[ATYPES[c.type][0],esc(c.label),esc(c.supplier),esc(c.ref),c.kva?String(c.kva).replace(".",",")+" kVA":"—",c.end?fdate(c.end):"Sans échéance"])):"")+
-    (ph.length?`<h2>Photos prises sur site</h2><div class="ph-grid">${ph.map(k=>`<figure><img src="${photos[k].d}" alt=""><figcaption>${esc(byId[k].rep)} · ${esc(byId[k].name)}</figcaption></figure>`).join("")}</div>`:"")+
+    (ph.length?`<h2>Photos prises sur site</h2><div class="ph-grid">${ph.map(k=>[photos[k]].concat(Array.isArray(photos[k].more)?photos[k].more:[]).map(x=>`<figure><img src="${x.d}" alt=""><figcaption>${esc(byId[k].rep)} · ${esc(x.cap||byId[k].name)}</figcaption></figure>`).join("")).join("")}</div>`:"")+
     `<p class="dv-sig">Établi par NT Ingénierie · bureau d'études</p>`);
 }
 
@@ -1119,6 +1152,218 @@ function rvRoomSplit(f){
   roomApply(dir==="x"?[[lv,a,x0,y0,cut,y1],[lv,b,cut,y0,x1,y1]]:[[lv,a,x0,y0,x1,cut],[lv,b,x0,cut,x1,y1]],bb=>((dir==="x"?(bb[0]+bb[3])/2:(bb[1]+bb[4])/2)<cut?a:b));
 }
 
+// ---------- Fond de plan : une image du plan posée sous la maquette, niveau par niveau ----------
+const FKEY="registre-vivant-fonds-v1"+SK;
+let fondData={}; try{const f=JSON.parse(localStorage.getItem(FKEY)||"{}");if(f&&typeof f==="object")fondData=f}catch(e){fondData={}}
+function fondVis(){Object.keys(fonds).forEach(k=>{fonds[k].visible=state.room!=null?ROOMS[state.room][0]===k:!!state.levels[k]})}
+function fondApply(lv){
+  if(fonds[lv]){scene.remove(fonds[lv]);fonds[lv].material.map&&fonds[lv].material.map.dispose();fonds[lv].material.dispose();fonds[lv].geometry.dispose();delete fonds[lv]}
+  const L=LEVELS.find(l=>l.id===lv);const d=fondData[lv];if(!L||typeof d!=="string"||d.indexOf("data:image/")!==0)return;
+  const img=new Image();img.onload=()=>{const tex=new THREE.Texture(img);tex.needsUpdate=true;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(SW,SD),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.8,depthWrite:false}));
+    m.rotation.x=-Math.PI/2;m.position.set(SW/2,L.z+0.012,SD/2);m.renderOrder=-1;scene.add(m);fonds[lv]=m;fondVis()};
+  img.src=d;
+}
+function fondSet(lv,file){
+  const say=t=>{const m=$("#rv-msg");if(m)m.textContent=t};const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    fondData[lv]=c.toDataURL("image/jpeg",0.72);let ok=true;try{localStorage.setItem(FKEY,JSON.stringify(fondData))}catch(e){ok=false}
+    fondApply(lv);renderPane();say(ok?"Fond de plan posé sous le niveau.":"Fond de plan affiché, mais le navigateur n'a plus de place pour le garder : il disparaîtra au rechargement.")};
+  img.onerror=()=>{URL.revokeObjectURL(url);say("Ce fichier n'a pas pu être lu comme une image. Pour un plan en PDF, fais-en d'abord une capture d'écran.")};
+  img.src=url;
+}
+function fondTools(){
+  const lv=LEVELS.filter(L=>ROOMS.some(r=>r[0]===L.id));const cur=state.room!=null?ROOMS[state.room][0]:lv[0].id;
+  return `<h2 class="sub">Fond de plan</h2>
+    <div class="madd"><form id="rv-fond"><label for="rf-lv">Niveau<select id="rf-lv" name="lv">${lv.map(L=>`<option value="${L.id}" ${L.id===cur?"selected":""}>${esc(L.name)}${fondData[L.id]?" · fond posé":""}</option>`).join("")}</select></label></form></div>
+    <div class="rv-row"><label class="chip filebtn" tabindex="0" id="rf-open">Choisir l'image du plan<input type="file" accept="image/*" id="rf-file" hidden></label><button class="chip" type="button" data-rv2="fonddel">Retirer le fond de ce niveau</button></div>
+    <p class="note">L'image est étirée sur l'emprise du bâtiment : recadre-la d'abord sur le contour extérieur, la façade du fond en haut de l'image. Elle sert de repère pour diviser les locaux et placer les équipements. Elle reste dans ce navigateur.</p>`;
+}
+
+Object.keys(fondData).forEach(fondApply);
+
+// ---------- Sauvegarde : savoir si le relevé a été mis à l'abri ----------
+function bkBadge(){const b=$("#b-releve");if(!b)return;b.classList.toggle("dirty",!!bk.dirty);b.title=bk.dirty?"Relevé modifié depuis la dernière sauvegarde":""}
+function bkLine(){
+  const f=t=>{const d=new Date(t);return d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})};
+  return `<p class="note bk ${bk.dirty?"warn":""}">${bk.dirty?`<b>Modifications non sauvegardées</b> depuis le ${f(bk.dirty)}. `:""}${bk.last?"Dernière sauvegarde : le "+f(bk.last)+".":"Aucune sauvegarde faite depuis cet appareil."}</p>`;
+}
+
+// ---------- Import d'une liste d'équipements (copier-coller depuis un tableur) ----------
+const nrm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function lotOf(t){const n=nrm(t);return /cfa|faible|vdi|reseau info/.test(n)?"CFA":/ssi|incendie|extinct|desenf/.test(n)?"SSI":/plomb|plb|sanit|\beau\b/.test(n)?"PLB":/cvc|chauff|ventil|clim|froid/.test(n)?"CVC":"ELEC"}
+function listTools(){
+  return `<h2 class="sub">Importer une liste</h2>
+    <details class="madd"><summary>Coller une liste d'équipements</summary><form id="rv-list">
+      <label for="rl-t">Lignes copiées depuis Excel ou un fichier CSV, avec la ligne de titres<textarea id="rl-t" name="t" rows="6" required placeholder="Repère	Désignation	Lot	Niveau	Local	Marque&#10;TD-1	Tableau divisionnaire	CFO	RDC	Cuisine	Schneider"></textarea></label>
+      <button type="submit">Importer la liste</button></form>
+      <p class="note">Colonnes reconnues : Repère, Désignation, Lot, Niveau, Local. Les autres colonnes deviennent des caractéristiques. Un local inconnu est remplacé par le premier local du niveau. 300 lignes au plus.</p></details>`;
+}
+function rvList(f){
+  const say=t=>{const m=$("#rv-msg");if(m)m.textContent=t};const lines=f.t.value.split(/\r?\n/).filter(l=>l.trim());if(lines.length<2){say("Colle au moins la ligne de titres et une ligne d'équipement.");return}
+  const sep=lines[0].indexOf("\t")>=0?"\t":lines[0].indexOf(";")>=0?";":",";const cells=l=>l.split(sep).map(c=>c.trim().replace(/^"(.*)"$/,"$1"));
+  const head=cells(lines[0]);const hn=head.map(nrm);const col=re=>hn.findIndex(h=>re.test(h));
+  const cRep=col(/^(repere|rep|code|id)\b/),cName=col(/^(designation|nom|equipement|libelle|description)/),cLot=col(/^(lot|metier|discipline)/),cLv=col(/^(niveau|etage)/),cRoom=col(/^(local|piece|salle|localisation)/);
+  if(cRep<0&&cName<0){say("Je ne trouve ni colonne « Repère » ni colonne « Désignation » dans la ligne de titres.");return}
+  const lvWith=LEVELS.filter(L=>ROOMS.some(r=>r[0]===L.id));const perRoom={};let n=0,skip=0;const before=releve.added.length;
+  lines.slice(1,301).forEach(l=>{const c=cells(l);const name=(cName>=0?c[cName]:"")||"";let rep=(cRep>=0?c[cRep]:"")||"";if(!rep&&!name){skip++;return}
+    const lot=lotOf(cLot>=0?c[cLot]:name);const lt=nrm(cLv>=0?c[cLv]:"");const L=lvWith.find(x=>[x.id,x.short,x.name].some(v=>nrm(v)===lt))||(state.room!=null?LEVELS.find(x=>x.id===ROOMS[state.room][0]):lvWith[0]);
+    const rt=nrm(cRoom>=0?c[cRoom]:"");const R=ROOMS.find(r=>r[0]===L.id&&nrm(r[1])===rt)||(state.room!=null&&ROOMS[state.room][0]===L.id?ROOMS[state.room]:ROOMS.find(r=>r[0]===L.id));
+    const [lv,room,x0,y0,x1,y1]=R;const key=lv+"|"+room;const k=perRoom[key]=(perRoom[key]||releve.added.filter(a=>a.level===lv&&a.room===room).length)+1;
+    const cols=Math.max(1,Math.floor((x1-x0-0.6)/0.9));const cx=Math.min(x1-.4,x0+.6+((k-1)%cols)*.9),cy=Math.min(y1-.3,y0+.5+Math.floor((k-1)/cols)*.7);
+    rep=rvSlug(rep||"EQ-R"+String(releve.added.length+1).padStart(2,"0"));let id="REL-"+rep,j=2;while(byId[id]||releve.added.some(a=>a.id===id))id="REL-"+rep+"-"+(j++);
+    const props={};head.forEach((h,i)=>{if([cRep,cName,cLot,cLv,cRoom].includes(i)||!h||!c[i])return;props[h.slice(0,40)]=c[i].slice(0,200)});
+    const board=/tableau|armoire|tgbt|coffret/.test(nrm(name))&&lot==="ELEC";const z=L.z;
+    releve.added.push({id,rep,name:(name||rep).slice(0,120),lot,ifc:board?"IfcElectricDistributionBoard":"IfcBuildingElementProxy",level:lv,room,b:[cx-.3,cy-.2,z,cx+.3,cy+.2,z+1.2],props});n++});
+  if(!n){say("Aucune ligne exploitable.");return}
+  if(!saveReleve()){releve.added.length=before;say("Enregistrement impossible : le stockage de ce navigateur est plein ou désactivé.");return}
+  try{sessionStorage.setItem("rv-flash",n+" équipement"+(n>1?"s":"")+" importé"+(n>1?"s":"")+(skip?" · "+skip+" ligne"+(skip>1?"s":"")+" ignorée"+(skip>1?"s":""):"")+". Ils sont posés dans leur local : déplace-les depuis leur onglet Relevé.")}catch(e){}
+  rvReload("");
+}
+
+// ---------- Liste de contrôle par type d'équipement : chaque point non conforme crée une observation ----------
+const CHECKS={
+  tableau:[["Schéma unifilaire à jour présent dans le tableau ou accessible par QR code","Schéma unifilaire absent ou non à jour.","Reconstituer l'unifilaire et l'afficher.","warn"],
+    ["Départs repérés de façon durable","Repérage des départs absent ou incomplet.","Étiqueter les départs de façon durable.","warn"],
+    ["Aucune pièce nue sous tension accessible (plastrons, obturateurs en place)","Pièces nues sous tension accessibles : plastron ou obturateur manquant.","Poser les plastrons et obturateurs manquants.","crit"],
+    ["Dispositifs différentiels fonctionnels au bouton test","Dispositif différentiel qui ne déclenche pas au bouton test.","Remplacer le dispositif différentiel défaillant.","crit"],
+    ["Conducteurs de protection raccordés, liaison à la terre présente","Conducteur de protection non raccordé ou liaison à la terre non visible.","Rétablir la continuité du conducteur de protection et la vérifier par mesure.","crit"],
+    ["Aucune trace d'échauffement ou de brûlure","Traces d'échauffement sur les connexions ou l'appareillage.","Resserrer, contrôler les sections et la charge, remplacer l'appareillage dégradé.","crit"],
+    ["Accès dégagé devant le tableau","Accès au tableau encombré.","Dégager l'accès et le maintenir libre.","warn"],
+    ["Enveloppe en bon état, adaptée au local (degré de protection)","Enveloppe dégradée ou degré de protection inadapté au local.","Remettre l'enveloppe en état ou la remplacer par un modèle adapté.","warn"]],
+  baes:[["Voyant de charge allumé","Voyant de charge éteint : bloc non alimenté ou défaillant.","Contrôler l'alimentation, remplacer le bloc si besoin.","crit"],
+    ["Bloc qui s'allume à la coupure de son alimentation","Le bloc ne s'allume pas à la coupure de son alimentation.","Remplacer le bloc ou sa batterie.","crit"],
+    ["Bloc visible, non masqué, pictogramme lisible","Bloc masqué ou pictogramme illisible.","Dégager le bloc, remplacer l'étiquette.","warn"]],
+  ext:[["Extincteur présent à son emplacement, accessible et signalé","Extincteur absent, inaccessible ou non signalé.","Remettre l'appareil en place, dégager l'accès, poser la signalisation.","crit"],
+    ["Plombage et goupille en place, pression correcte","Plombage rompu ou pression hors plage.","Faire vérifier ou remplacer l'appareil.","crit"],
+    ["Vérification annuelle de moins d'un an (étiquette)","Vérification annuelle dépassée.","Programmer la vérification annuelle.","warn"]],
+  cvc:[["Équipement accessible pour l'entretien","Accès à l'équipement encombré ou impossible.","Dégager l'accès à l'équipement.","warn"],
+    ["Aucune fuite, aucun bruit ni vibration anormale","Fuite, bruit ou vibration anormale constatée.","Faire diagnostiquer par le mainteneur.","warn"],
+    ["Carnet ou étiquette d'entretien à jour","Entretien périodique non tracé.","Faire réaliser l'entretien et le consigner.","warn"]],
+  gen:[["Équipement en bon état apparent","Équipement dégradé.","Réparer ou remplacer l'équipement.","warn"],
+    ["Équipement accessible","Accès à l'équipement encombré.","Dégager l'accès.","warn"],
+    ["Repère ou étiquette présent","Repère absent sur l'équipement.","Poser une étiquette de repérage.","warn"]]
+};
+const checkKey=e=>e.ifc==="IfcElectricDistributionBoard"?"tableau":e.kind==="baes"?"baes":(e.kind==="ext"||e.ifc==="IfcFireSuppressionTerminal")?"ext":e.lot==="CVC"?"cvc":"gen";
+function checkHtml(e){
+  if(e.kids)return "";const L=CHECKS[checkKey(e)];
+  return `<h2 class="sub">Liste de contrôle <span>${L.length} points</span></h2>
+    <div class="madd"><form id="rv-check"><p class="note" style="margin:0">Coche les points <b>non conformes</b>. Chaque point coché crée une observation.</p>
+      ${L.map((c,i)=>`<label class="chk" for="rk-${i}"><input type="checkbox" id="rk-${i}" name="k${i}"> ${esc(c[0])}</label>`).join("")}
+      <button type="submit">Créer les observations cochées</button></form></div>`;
+}
+function rvCheck(f,e){
+  const L=CHECKS[checkKey(e)];const picked=L.filter((c,i)=>f["k"+i]&&f["k"+i].checked);const m=$("#rv-msg");
+  if(!picked.length){if(m)m.textContent="Aucun point coché : rien à signaler sur cet équipement.";return}
+  const t0=Date.now();const news=picked.map((c,i)=>({ref:"SIG-"+(t0+i).toString(36).toUpperCase(),eq:e.id,g:c[3],t:c[1],a:c[2],s:"open",rap:""}));
+  releve.obs.push(...news);if(!saveReleve()){releve.obs.length-=news.length;if(m)m.textContent="Enregistrement impossible : le stockage de ce navigateur est plein ou désactivé.";return}
+  news.forEach(o=>e.obs.push(Object.assign({},o)));renderKpis();renderTree();setTab("verif");
+}
+
+// ---------- Bilan de puissance d'un tableau, à partir des départs relevés ----------
+const ampsOf=s=>{const m=/(\d+(?:[.,]\d+)?)\s*A\b/.exec(String(s||""));return m?Number(m[1].replace(",",".")):0};
+const isTri=c=>/^\s*(5\s*G|4\s*G|4\s*[x×]|5\s*[x×]|3\s*[x×])/i.test(c[4]||"")||/\b(tri|3P|4P|tétra|tetra)\b/i.test((c[1]||"")+" "+(c[3]||""));
+const ksOf=n=>n<=1?1:n<=3?.9:n<=5?.8:n<=9?.7:.6;
+function docBilan(e){
+  const cs=e.circuits||[];const rows=cs.map(c=>({c,a:ampsOf(c[2]),tri:isTri(c)}));const tri=rows.some(r=>r.tri)||/4\s*[x×]|5\s*G|tri/i.test(e.props["Alimentation"]||"")||ampsOf(e.props["Protection de tête"]||e.props["Interrupteur général"])>63;
+  const head=ampsOf(e.props["Protection de tête"]||e.props["Interrupteur général"]);const known=rows.filter(r=>r.a>0);
+  const sum=known.reduce((s,r)=>s+(tri&&!r.tri?r.a/3:r.a),0);const ks0=ksOf(known.length);const fr=(n,d)=>(Math.round(n*Math.pow(10,d||0))/Math.pow(10,d||0)).toLocaleString("fr-FR");
+  const res=ks=>{const i=sum*ks;const kva=(tri?Math.sqrt(3)*400:230)*i/1000;
+    return `<b>${fr(i,1)} A</b> estimés par phase, soit ${fr(kva,1)} kVA`+(head?` · ${fr(i/head*100)} % du calibre de tête (${fr(head)} A) · réserve ${fr(head-i,1)} A`+(i>head?" · <b>calibre de tête dépassé</b>":""):" · calibre de tête non renseigné")};
+  openDoc("Bilan de puissance",docHead("Tableau "+e.rep+" · "+e.name,"Bilan de puissance du tableau","Établi le "+fdate(TODAY_ISO))+
+    `<h2>Synthèse</h2>`+tbl(["Grandeur","Valeur"],[["Réseau",tri?"Triphasé 400 V":"Monophasé 230 V"],["Calibre de tête",head?fr(head)+" A":"Non renseigné (caractéristique « Protection de tête »)"],["Départs relevés",cs.length+" dont "+known.length+" avec un calibre"],
+      ["Somme des calibres, ramenée par phase",fr(sum,1)+" A"],["Facteur de simultanéité",`<input type="number" id="bp-ks" min="0.1" max="1" step="0.05" value="${ks0}" style="width:80px;font:inherit;padding:3px"> (proposé pour ${known.length} départ${known.length>1?"s":""})`],["Courant estimé",`<span id="bp-res" data-sum="${sum}">${res(ks0)}</span>`]])+
+    `<h2>Départs</h2>`+(cs.length?tbl(["Repère","Destination","Appareil","Calibre","Câble","Type"],rows.map(r=>[esc(r.c[0]),esc(r.c[5]),esc(r.c[1]),r.a?fr(r.a)+" A":esc(r.c[2])||"À relever",esc(r.c[4]),r.tri?"Triphasé":"Monophasé"])):"<p>Aucun départ relevé sur ce tableau.</p>")+
+    `<h2>Limites de cette estimation</h2><p>Pré-dimensionnement établi à partir des calibres des protections, sans engagement. Les départs monophasés sont supposés répartis à parts égales sur les trois phases. Le facteur de simultanéité proposé dépend du nombre de départs et se corrige à la main. Un bilan de puissance par récepteur et une mesure en charge restent nécessaires avant toute extension.</p>`);
+  const inp=$("#bp-ks");if(inp)inp.addEventListener("input",()=>{const k=Number(inp.value);if(k>0&&k<=1)$("#bp-res").innerHTML=res(k)});
+}
+
+// ---------- Devis estimatif de remise en conformité, à partir d'un catalogue de prestations gardé sur l'appareil ----------
+const CATKEY="registre-vivant-catalogue-v1";const QKEY="registre-vivant-devis-v1"+SK;
+const cleanCat=a=>(Array.isArray(a)?a:[]).filter(p=>p&&typeof p.code==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$/.test(p.code)).slice(0,300).map(p=>({code:p.code,label:String(p.label||"").slice(0,160),unit:String(p.unit||"").slice(0,30),price:typeof p.price==="number"&&isFinite(p.price)&&p.price>=0?p.price:0}));
+let cat=[]; try{cat=cleanCat(JSON.parse(localStorage.getItem(CATKEY)||"[]"))}catch(e){cat=[]}
+let quote={}; try{const q=JSON.parse(localStorage.getItem(QKEY)||"{}");if(q&&typeof q==="object")quote=q}catch(e){quote={}}
+const saveCat=()=>{try{localStorage.setItem(CATKEY,JSON.stringify(cat));return true}catch(e){return false}};
+const saveQuote=()=>{markDirty();try{localStorage.setItem(QKEY,JSON.stringify(quote));return true}catch(e){return false}};
+const money=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+function quoteLines(){return ALLOBS().filter(o=>o.s!=="done").map(o=>{const q=quote[o.ref];const p=q&&cat.find(x=>x.code===q.code);const qty=q&&q.qty>0?q.qty:1;return {o,p,qty,total:p?p.price*qty:0}})}
+function quotePane(){
+  const ls=quoteLines();const tot=ls.reduce((s,l)=>s+l.total,0);const n=ls.filter(l=>l.p).length;
+  return `<div class="eq-head"><span class="lot">Remise en conformité</span><h3>Devis estimatif</h3><span class="loc">${ls.length} observation${ls.length>1?"s":""} à lever · ${n} chiffrée${n>1?"s":""} · <b id="q-tot">${money(tot)} HT</b></span></div>
+    <div class="rel"><button class="chip" type="button" data-rv2="quotedoc">Ouvrir le devis estimatif</button></div>
+    ${cat.length?"":`<div class="empty">Ton catalogue de prestations est vide. Ajoute tes prestations ci-dessous : elles restent sur cet appareil et servent à tous tes sites.</div>`}
+    ${ls.map(l=>`<div class="ctl ${l.o.g==="crit"?"crit":"warn"}"><div class="top"><span class="ref">${l.o.ref}</span><span class="ref">${esc(byId[l.o.eq].rep)} · ${esc(byId[l.o.eq].room)}</span></div><p>${esc(l.o.t)}</p><div class="act">${esc(l.o.a)}</div>
+      <div class="qrow"><select data-qcode="${l.o.ref}" aria-label="Prestation pour ${l.o.ref}"><option value="">Non chiffrée</option>${cat.map(p=>`<option value="${p.code}" ${l.p&&l.p.code===p.code?"selected":""}>${esc(p.code)} · ${esc(p.label)} · ${money(p.price)}${p.unit?" / "+esc(p.unit):""}</option>`).join("")}</select>
+      <input type="number" min="0.01" step="0.01" value="${l.qty}" data-qqty="${l.o.ref}" aria-label="Quantité pour ${l.o.ref}"></div></div>`).join("")||`<div class="empty">Aucune observation à lever sur ce site.</div>`}
+    <h2 class="sub">Catalogue de prestations <span>${cat.length}</span></h2>
+    ${cat.map(p=>`<div class="mrow"><span class="ref">${esc(p.code)}</span><span class="ref">${money(p.price)}${p.unit?" / "+esc(p.unit):""}</span><button class="chip" type="button" data-catdel="${p.code}" style="justify-self:end">Retirer</button><p>${esc(p.label)}</p></div>`).join("")}
+    <details class="madd"><summary>Ajouter une prestation</summary><form id="cat-form">
+      <label for="ct-code">Code<input type="text" id="ct-code" name="code" required maxlength="20" placeholder="Ex. : ELC-14"></label>
+      <label for="ct-label">Libellé<input type="text" id="ct-label" name="label" required maxlength="160"></label>
+      <label for="ct-unit">Unité<input type="text" id="ct-unit" name="unit" maxlength="30" placeholder="Ex. : tableau, niveau, forfait"></label>
+      <label for="ct-price">Prix unitaire HT, en euros<input type="number" id="ct-price" name="price" required min="0" step="0.01"></label>
+      <button type="submit">Ajouter au catalogue</button></form></details>
+    <div class="rv-row"><button class="chip" type="button" data-rv2="catexport">Exporter le catalogue (.json)</button><label class="chip filebtn" tabindex="0" id="cat-open">Importer un catalogue<input type="file" accept="application/json,.json" id="cat-file" hidden></label></div>
+    <p class="note" id="q-msg">Le catalogue et ses prix restent sur cet appareil : ils ne sont ni dans le site, ni en ligne. Le devis estimatif est une base de discussion, à confirmer par un devis signé.</p>`;
+}
+function docQuote(){
+  const ls=quoteLines().filter(l=>l.p);const ht=ls.reduce((s,l)=>s+l.total,0);const rest=quoteLines().filter(l=>!l.p).length;
+  openDoc("Devis estimatif",docHead("Remise en conformité · suite au relevé","Devis estimatif","Établi le "+fdate(TODAY_ISO))+
+    (ls.length?tbl(["Réf.","Équipement","Constat","Prestation","Qté","Unité","Prix unitaire HT","Total HT"],ls.map(l=>[l.o.ref,esc(byId[l.o.eq].rep),esc(l.o.t),esc(l.p.code+" · "+l.p.label),String(l.qty).replace(".",","),esc(l.p.unit||"—"),money(l.p.price),money(l.total)]))+
+      tbl(["Total","Montant"],[["Total HT","<b>"+money(ht)+"</b>"],["TVA 20 %",money(ht*.2)],["Total TTC","<b>"+money(ht*1.2)+"</b>"]]):"<p>Aucune observation n'est encore chiffrée.</p>")+
+    (rest?`<p>${rest} observation${rest>1?"s":""} à lever ${rest>1?"restent":"reste"} à chiffrer et ${rest>1?"ne figurent":"ne figure"} pas dans ce total.</p>`:"")+
+    `<p>Proposition estimative établie à partir du relevé, à confirmer par un devis signé après visite de validation. Elle ne vaut pas engagement de prix ni de délai.</p><p class="dv-sig">NT Ingénierie · bureau d'études</p>`);
+}
+
+// ---------- Visite guidée ----------
+function tourSteps(){
+  const st=SITE.start&&byId[SITE.start]?byId[SITE.start]:EQ.find(e=>!e.parent&&!e.kids);const s=[];const home=()=>{$("#b-reset").click();setTab("fiche")};const at=t=>()=>{if(state.sel!==st.id)select(st.id);setTab(t)};
+  s.push(["La maquette d'exploitation","Le bâtiment et ses équipements, lot par lot. On tourne, on zoome, on touche un équipement ou le sol d'un local.",home,"v"]);
+  if(st){s.push(["La fiche d'un équipement","Chaque équipement a sa fiche : caractéristiques, localisation, documents liés.",at("fiche"),"p"]);
+    if(st.circuits)s.push(["L'unifilaire du tableau","Le schéma est reconstitué à partir du relevé et reste à jour avec la maquette.",at("sld"),"p"]);
+    s.push(["Les observations","Les réserves des rapports et les signalements, avec leur état : à lever, en cours, levée.",at("verif"),"p"]);
+    s.push(["Le QR code","Collé sur l'équipement, il ouvre sa fiche sur un téléphone, sans application à installer.",at("qr"),"p"])}
+  s.push(["Les échéances","Contrôles réglementaires, maintenances et contrats réunis dans un seul échéancier.",()=>{$("#b-reset").click();setTab("due")},"p"]);
+  if(contracts().length)s.push(["Les abonnements","Électricité, eau, gaz, télécom : contrats, échéances et puissance souscrite.",()=>{$("#b-reset").click();setTab("abo")},"p"]);
+  s.push(["Et pour votre bâtiment ?","NT Ingénierie réalise le relevé et met en service la maquette de votre site. Contact : be-tce@nt-ing.fr · 01 89 16 87 90.",home,"v"]);
+  return s;
+}
+function tourGo(i){
+  const s=tourSteps();const b=$("#tour");if(i<0||i>=s.length){state.tour=null;b.hidden=true;return}
+  state.tour=i;s[i][2]();$("#tour-n").textContent="Visite guidée · "+(i+1)+" sur "+s.length;$("#tour-h").textContent=s[i][0];$("#tour-t").textContent=s[i][1];
+  $("#tour-prev").disabled=i===0;$("#tour-next").textContent=i===s.length-1?"Terminer":"Suivant";b.hidden=false;
+  if(window.matchMedia("(max-width:860px)").matches){const el=s[i][3]==="p"?$("#pane"):canvas;if(el&&el.scrollIntoView)el.scrollIntoView({block:"start"})}
+}
+
+// ---------- Gestes communs de la deuxième vague ----------
+document.addEventListener("submit",ev=>{const f=ev.target;
+  if(f.id==="cat-form"){ev.preventDefault();const code=f.code.value.trim().toUpperCase();const p=cleanCat([{code,label:f.label.value.trim(),unit:f.unit.value.trim(),price:Number(String(f.price.value).replace(",","."))}])[0];const m=$("#q-msg");
+    if(!p){if(m)m.textContent="Code de prestation incorrect : lettres, chiffres, tirets.";return}cat=cat.filter(x=>x.code!==p.code).concat([p]).sort((a,b)=>a.code<b.code?-1:1);
+    if(!saveCat()){if(m)m.textContent="Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.";return}renderPane()}
+  else if(f.id==="rv-fond")ev.preventDefault()});
+document.addEventListener("change",ev=>{const t=ev.target;
+  if(t.id==="rf-file"){const f=t.files&&t.files[0];const s=$("#rf-lv");if(f&&s)fondSet(s.value,f)}
+  else if(t.id==="cat-file"){const f=t.files&&t.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const m=$("#q-msg");let d;try{d=JSON.parse(rd.result)}catch(e){d=null}
+      const list=cleanCat(d&&d.app==="registre-vivant-catalogue"?d.prestations:null);if(!list.length){if(m)m.textContent="Ce fichier n'est pas un catalogue Registre Vivant.";return}
+      list.forEach(p=>{cat=cat.filter(x=>x.code!==p.code).concat([p])});cat.sort((a,b)=>a.code<b.code?-1:1);saveCat();renderPane()};rd.readAsText(f)}
+  else if(t.dataset&&(t.dataset.qcode||t.dataset.qqty)){const ref=t.dataset.qcode||t.dataset.qqty;const q=quote[ref]=quote[ref]||{code:"",qty:1};
+    if(t.dataset.qcode)q.code=t.value;else{const n=Number(String(t.value).replace(",","."));q.qty=n>0?n:1}
+    if(!q.code)delete quote[ref];saveQuote();const tot=quoteLines().reduce((s,l)=>s+l.total,0);const el=$("#q-tot");if(el)el.textContent=money(tot)+" HT"}});
+document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("label.filebtn")){const i=ev.target.querySelector("#rf-file,#cat-file");if(i){ev.preventDefault();i.click()}}});
+document.addEventListener("click",ev=>{
+  const c=ev.target.closest("[data-catdel]");if(c){cat=cat.filter(p=>p.code!==c.dataset.catdel);saveCat();renderPane();return}
+  const b=ev.target.closest("[data-rv2]");if(!b)return;const k=b.dataset.rv2;const e=state.sel?byId[state.sel]:null;
+  if(k==="fonddel"){const s=$("#rf-lv");if(!s)return;delete fondData[s.value];try{localStorage.setItem(FKEY,JSON.stringify(fondData))}catch(err){}fondApply(s.value);renderPane()}
+  else if(k==="quotedoc")docQuote();
+  else if(k==="catexport")saveText("catalogue-prestations.json",JSON.stringify({app:"registre-vivant-catalogue",version:1,prestations:cat},null,1),"application/json");
+  else if(k==="bilan"&&e)docBilan(e);
+  else if(k==="tour")tourGo(0);
+  else if(k==="tourprev")tourGo(state.tour-1);
+  else if(k==="tournext")tourGo(state.tour+1);
+  else if(k==="tourend")tourGo(-1);
+});
+
 // ---------- Relevé sur site : formulaires ----------
 const rvSlug=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,16)||"EQ";
 const rvProps=txt=>{const o={};String(txt||"").split("\n").forEach(l=>{const i=l.indexOf(":");if(i>0){const k=l.slice(0,i).trim().slice(0,40),v=l.slice(i+1).trim().slice(0,200);if(k&&v)o[k]=v}});return o};
@@ -1138,10 +1383,10 @@ function relevePane(e){
         <label for="rv-props">Caractéristiques (une par ligne, « nom : valeur »)<textarea id="rv-props" name="props" rows="4" placeholder="Protection de tête : 63 A"></textarea></label>
         <button type="submit">Ajouter au relevé</button></form></div>
       ${releve.added.length?`<h2 class="sub">Équipements ajoutés <span>${releve.added.length}</span></h2><div class="kidgrid">${releve.added.filter(a=>byId[a.id]).map(a=>`<button class="chip" type="button" data-eq="${esc(a.id)}">${esc(byId[a.id].rep)}</button>`).join("")}</div>`:""}
-      ${roomTools()}
-      <h2 class="sub">Fichier de relevé</h2>
-      <div class="row rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
-      <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations, les interventions et les abonnements saisis. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». Les photos n'y sont pas.</p>${warn}`;
+      ${listTools()}${fondTools()}${roomTools()}
+      <h2 class="sub">Fichier de relevé</h2>${bkLine()}
+      <div class="row rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-rv="export">Sauvegarder le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
+      <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations, les interventions et les abonnements saisis. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». La sauvegarde du relevé contient aussi les photos et le devis ; le site complet ne les contient pas.</p>${warn}`;
   }
   const head=`<div class="eq-head"><span class="lot"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${esc(LOTS[e.lot].name)} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">${esc(LEVELS.find(l=>l.id===e.level).name)} · ${esc(e.room)}${e.custom?" · ajouté au relevé":e.edited?" · fiche corrigée au relevé":""}</span></div>`;
   return head+`<div class="madd"><form id="rv-edit">
@@ -1150,7 +1395,7 @@ function relevePane(e){
       <label for="rv-props">Caractéristiques (une par ligne, « nom : valeur »)<textarea id="rv-props" name="props" rows="7">${esc(rvPropsTxt(e.props))}</textarea></label>
       <button type="submit">Enregistrer la fiche</button></form></div>
     <div class="row rv-row">${e.custom?`<button class="chip" type="button" data-rv="place">Déplacer dans la maquette</button><button class="chip" type="button" data-rv="del">${state.rvDel===e.id?"Confirmer la suppression":"Supprimer du relevé"}</button>`:e.edited?`<button class="chip" type="button" data-rv="revert">Rétablir la fiche d'origine</button>`:""}</div>
-    ${circHtml(e)}${e.kids?`<p class="note">Pour signaler une observation, ouvre un objet unitaire de cet ensemble.</p>`:""}<div ${e.kids?"hidden":""}><h2 class="sub">Signaler une observation</h2>
+    ${circHtml(e)}${checkHtml(e)}${e.kids?`<p class="note">Pour signaler une observation, ouvre un objet unitaire de cet ensemble.</p>`:""}<div ${e.kids?"hidden":""}><h2 class="sub">Signaler une observation</h2>
     <div class="madd"><form id="rv-obs">
       <label for="rv-ot">Constat<textarea id="rv-ot" name="t" rows="3" required maxlength="400" placeholder="Ex. : absence de repérage des départs"></textarea></label>
       <label for="rv-oa">Action proposée<input type="text" id="rv-oa" name="a" maxlength="200" placeholder="Ex. : étiquetage des départs"></label>
@@ -1188,9 +1433,9 @@ function rvPlaceAt(id,ri,x,y){
   a.level=lv;a.room=room;a.b=[cx-.3,cy-.2,z,cx+.3,cy+.2,z+1.2];saveReleve();rvReload(id);
 }
 function rvExport(){
-  const data={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd,abonnements:aAdd};
+  const data={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd,abonnements:aAdd,devis:quote,photos};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
-  a.download="releve-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  a.download="sauvegarde-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);markSaved();renderPane();
 }
 function rvExportSite(){
   const s=JSON.parse(JSON.stringify(SITE));s.format="registre-vivant-site";s.version=1;s.id=SITE_ID;
@@ -1213,16 +1458,19 @@ function rvImport(file){
     if(d.observations&&typeof d.observations==="object")Object.keys(d.observations).forEach(k=>{if(["open","prog","done"].includes(d.observations[k]))saved[k]=d.observations[k]});
     if(d.maintenance&&typeof d.maintenance==="object")Object.keys(d.maintenance).forEach(k=>{if(Array.isArray(d.maintenance[k]))mAdd[k]=d.maintenance[k]});
     if(Array.isArray(d.abonnements)){d.abonnements.forEach(c=>{const n=normAbo(c);if(n&&!aAdd.some(x=>x.id===n.id))aAdd.push(n)});saveAbo()}
+    if(d.devis&&typeof d.devis==="object"){Object.keys(d.devis).forEach(k=>{const q=d.devis[k];if(q&&typeof q.code==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$/.test(q.code))quote[k]={code:q.code,qty:typeof q.qty==="number"&&q.qty>0?q.qty:1}});saveQuote()}
+    if(d.photos&&typeof d.photos==="object"){const okP=x=>x&&typeof x.d==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x.d);const cp=x=>({d:x.d,dt:String(x.dt||"").slice(0,20),cap:String(x.cap||"").slice(0,80)});
+      Object.keys(d.photos).forEach(k=>{const P=d.photos[k];if(!byId[k]||photos[k]||!okP(P))return;const n=cp(P);const m=(Array.isArray(P.more)?P.more:[]).filter(okP).slice(0,3).map(cp);if(m.length)n.more=m;photos[k]=n});savePhotos()}
     save();try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(e){}
     if(!saveReleve()){msg("Import impossible : le stockage de ce navigateur est plein ou désactivé.");return}
     rvReload("")};
   rd.readAsText(file);
 }
 document.addEventListener("submit",ev=>{const f=ev.target;if(!f.id||f.id.indexOf("rv-")!==0)return;ev.preventDefault();const e=state.sel?byId[state.sel]:null;
-  if(f.id==="rv-add")rvAdd(f);else if(f.id==="rv-edit"&&e)rvEdit(f,e);else if(f.id==="rv-obs"&&e)rvObs(f,e);else if(f.id==="rv-circ"&&e)rvCircAdd(f,e);else if(f.id==="rv-room-name")rvRoomName(f);else if(f.id==="rv-room-split")rvRoomSplit(f)});
+  if(f.id==="rv-add")rvAdd(f);else if(f.id==="rv-edit"&&e)rvEdit(f,e);else if(f.id==="rv-obs"&&e)rvObs(f,e);else if(f.id==="rv-circ"&&e)rvCircAdd(f,e);else if(f.id==="rv-room-name")rvRoomName(f);else if(f.id==="rv-room-split")rvRoomSplit(f);else if(f.id==="rv-check"&&e)rvCheck(f,e);else if(f.id==="rv-list")rvList(f)});
 document.addEventListener("change",ev=>{if(ev.target.id==="rv-import"){const f=ev.target.files&&ev.target.files[0];if(f)rvImport(f)}});
 document.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches&&ev.target.matches("label.filebtn")&&ev.target.querySelector("#rv-import")){ev.preventDefault();$("#rv-import").click()}});
-function rvPlacing(id){state.placing=id;const b=$("#placebar");b.hidden=!id;if(id)$("#placebar-t").textContent="Touche le sol du local où placer "+byId[id].rep+"."}
+function rvPlacing(id){state.placing=id;const b=$("#placebar");b.hidden=!id;b.querySelector("button").textContent="Annuler";if(id)$("#placebar-t").textContent="Touche le sol du local où placer "+byId[id].rep+"."}
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-rv]");if(!b)return;const k=b.dataset.rv;const e=state.sel?byId[state.sel]:null;
   if(k==="new"){state.sel=null;rvPlacing(null);highlight();renderTree();setTab("releve");const p=$("#pane");if(p&&p.scrollIntoView&&window.matchMedia("(max-width:860px)").matches)p.scrollIntoView({block:"start"})}
@@ -1289,7 +1537,10 @@ new MutationObserver(()=>{themeColors();renderPane()}).observe(document.document
 renderKpis();renderChips();renderTree();applyVisibility();
 const h=(location.hash||"").replace("#","");
 if(byId[h]) select(h); else { state.sel=SITE.start||null; highlight(); renderTree(); renderPane(); }
-window.addEventListener("hashchange",()=>{const k=location.hash.replace("#","");if(byId[k])select(k)});
+bkBadge();
+try{const fl=sessionStorage.getItem("rv-flash");if(fl){sessionStorage.removeItem("rv-flash");const pb=$("#placebar");$("#placebar-t").textContent=fl;pb.querySelector("button").textContent="Fermer";pb.hidden=false}}catch(e){}
+if(location.hash==="#visite")tourGo(0);
+window.addEventListener("hashchange",()=>{const k=location.hash.replace("#","");if(k==="visite")tourGo(0);else if(byId[k])select(k)});
 }
 
 // ---------- Sites : contrôle d'un fichier de site, liste « Mes sites », démarrage ----------
@@ -1351,18 +1602,28 @@ function cleanSite(s){
   return null;
 }
 async function fetchJson(url){try{const r=await fetch(url);if(!r.ok)return null;return await r.json()}catch(e){return null}}
+function siteStat(s,id){
+  try{const sk=id===DEFAULT_SITE?"":"-"+id;const rd=k=>{try{return JSON.parse(localStorage.getItem(k+sk)||"null")}catch(e){return null}};
+    const saved=rd("jumeau-tilleuls-v1")||{};const rel=rd("registre-vivant-releve-v1")||{};const today=/^\d{4}-\d{2}-\d{2}$/.test(s.today||"")?s.today:new Date().toISOString().slice(0,10);
+    let open=0,crit=0;const seen=new Set();const cnt=(o,def)=>{if(!o||seen.has(o.ref))return;seen.add(o.ref);if((saved[o.ref]||def)!=="done"){open++;if(o.g==="crit")crit++}};
+    (s.eq||[]).forEach(e=>(e.obs||[]).forEach(o=>cnt(o,o.s||"open")));(Array.isArray(rel.obs)?rel.obs:[]).forEach(o=>cnt(o,"open"));
+    const late=(s.reports||[]).filter(r=>r&&r.next&&r.next<today).length+Object.keys(s.maint||{}).filter(k=>s.maint[k]&&s.maint[k].next&&s.maint[k].next<today).length+(s.contracts||[]).filter(c=>c&&c.end&&c.end<today).length;
+    return `<span class="site-stat"><b class="${open?"warn":""}">${open}</b> observation${open>1?"s":""} à lever${crit?" dont "+crit+" prioritaire"+(crit>1?"s":""):""} · <b class="${late?"crit":""}">${late}</b> échéance${late>1?"s":""} en retard</span>`}
+  catch(e){return ""}
+}
 async function showSites(message){
   const el=document.getElementById("sites"); document.title="Mes sites · Registre Vivant";
   const pub=(await fetchJson("sites/index.json"))||[]; const pubIds=new Set(pub.map(p=>p.id));
+  const pubData={}; await Promise.all(pub.map(async p=>{pubData[p.id]=await fetchJson("sites/"+p.id+".json")}));
   const draw=(msg)=>{
     const loc=localSites(); const lk=Object.keys(loc);
-    const card=(href,eyebrow,name,meta,tag,extra)=>`<div class="site-card"><span class="eyebrow">${bEsc(eyebrow)}</span><h3><a href="${href}">${bEsc(name)}</a></h3><span class="meta">${bEsc(meta)}</span><div class="site-actions">${tag}<a class="btn-sec" href="${href}">Ouvrir</a>${extra||""}</div></div>`;
+    const card=(href,eyebrow,name,meta,tag,extra,stat)=>`<div class="site-card"><span class="eyebrow">${bEsc(eyebrow)}</span><h3><a href="${href}">${bEsc(name)}</a></h3><span class="meta">${bEsc(meta)}</span>${stat||""}<div class="site-actions">${tag}<a class="btn-sec" href="${href}">Ouvrir</a>${extra||""}</div></div>`;
     el.innerHTML=`<header class="bar"><div class="brand"><span class="logo"><em>NT</em> Ingénierie · Registre Vivant</span><h1>Mes sites</h1><span class="sub">Maquette d'exploitation, unifilaires, QR codes et suivi des vérifications</span></div></header>
       ${msg?`<p class="site-msg" role="status">${bEsc(msg)}</p>`:""}
       <h2>Sites de démonstration</h2>
-      <div class="site-grid">${pub.map(p=>card(p.id===DEFAULT_SITE?"./":"?site="+encodeURIComponent(p.id),p.eyebrow,p.name,(p.address||"")+" · "+p.objects+" objets suivis",`<span class="site-tag">Données fictives</span>`)).join("")||`<p class="note">Liste des sites de démonstration indisponible hors connexion.</p>`}</div>
+      <div class="site-grid">${pub.map(p=>card(p.id===DEFAULT_SITE?"./":"?site="+encodeURIComponent(p.id),p.eyebrow,p.name,(p.address||"")+" · "+p.objects+" objets suivis",`<span class="site-tag">Données fictives</span>`,"",pubData[p.id]?siteStat(pubData[p.id],p.id):"")).join("")||`<p class="note">Liste des sites de démonstration indisponible hors connexion.</p>`}</div>
       <h2>Sites sur cet appareil</h2>
-      ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`)}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
+      ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`,siteStat(s,k))}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
       <details class="site-new"><summary>Créer un site</summary><form id="site-new">
         <label for="sn-name">Nom du site<input type="text" id="sn-name" name="name" required maxlength="120" placeholder="Ex. : Restaurant Le Quai"></label>
         <label for="sn-cat">Type d'établissement<input type="text" id="sn-cat" name="cat" maxlength="120" placeholder="Ex. : ERP type N, 5e catégorie"></label>
@@ -1383,7 +1644,7 @@ async function showSites(message){
   draw(message); el.hidden=false;
   el.addEventListener("click",ev=>{const b=ev.target.closest("[data-rmsite]");if(!b)return;const k=b.dataset.rmsite;
     if(el.dataset.rm!==k){el.dataset.rm=k;draw("");return}
-    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
+    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","registre-vivant-devis-v1","registre-vivant-fonds-v1","registre-vivant-sauvegarde-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
     delete el.dataset.rm;draw("Site retiré de cet appareil.")});
   el.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="site-new")return;ev.preventDefault();
     const name=f.name.value.trim(),w=Number(f.w.value),d=Number(f.d.value),n=Math.round(Number(f.n.value)),H=Number(f.h.value);

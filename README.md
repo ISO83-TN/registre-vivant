@@ -19,6 +19,8 @@ L'application est la même pour tous les sites. Chaque bâtiment est décrit par
 
 - **Sites de démonstration** : `sites/<identifiant>.json`, listés dans `sites/index.json`.
 - **Sites sur l'appareil** : depuis « Mes sites », « Créer un site » part des dimensions du bâtiment (un local par niveau, à diviser ensuite depuis l'onglet Relevé), et « Ouvrir un fichier de site » garde le fichier dans le navigateur de l'appareil. Rien n'est envoyé sur internet. C'est la voie à utiliser pour un site réel tant qu'il n'y a pas d'hébergement privé.
+- **Catalogue et devis** : le catalogue de prestations et ses prix restent dans le navigateur de l'appareil ; ils ne sont jamais dans ce dépôt.
+- **Visite guidée** : `…/registre-vivant/#visite` lance le parcours de démonstration.
 - **Relevé** : les ajouts, corrections, signalements, abonnements saisis et photos restent dans le navigateur, site par site. « Exporter le site complet » réunit la maquette et le relevé dans un seul fichier à rouvrir depuis « Mes sites ».
 
 ## Format d'un fichier de site

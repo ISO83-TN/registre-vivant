@@ -1,4 +1,4 @@
-const CACHE="registre-vivant-v10";
+const CACHE="registre-vivant-v11";
 const FILES=["./","fonts.css","fonts/barlow-latin-500-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/open-sans-latin-400-normal.woff2","fonts/open-sans-latin-600-normal.woff2","fonts/jetbrains-mono-latin-400-normal.woff2","fonts/jetbrains-mono-latin-500-normal.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","lib/OrbitControls.js","lib/qrcode.min.js","lib/three.min.js","manifest.webmanifest","sites/index.json","sites/tilleuls.json","sites/atelier-berthier.json","sites/brasserie-canal.json","sites/modele.json"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
