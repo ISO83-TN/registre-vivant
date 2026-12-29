@@ -51,4 +51,4 @@ Un fichier est contrôlé à l'ouverture. S'il est incomplet, l'application indi
 
 ## Crédits
 
-Bibliothèques : three.js r128 (MIT), qrcodejs (MIT). Polices : Barlow, Open Sans, JetBrains Mono (SIL Open Font License).
+Bibliothèques : three.js r128 (MIT), qrcodejs (MIT). Polices : Archivo, IBM Plex Sans, IBM Plex Mono (SIL Open Font License).
