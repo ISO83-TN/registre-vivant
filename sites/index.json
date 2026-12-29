@@ -1,0 +1,26 @@
+[
+ {
+  "id": "tilleuls",
+  "name": "Groupe scolaire Les Tilleuls",
+  "eyebrow": "ERP type R · 3e catégorie · 2 niveaux + toiture",
+  "address": "12 rue des Tilleuls, 00000 Démoville",
+  "objects": 134,
+  "demo": true
+ },
+ {
+  "id": "atelier-berthier",
+  "name": "Atelier de mécanique Berthier",
+  "eyebrow": "Site industriel · Code du travail · 1 niveau + toiture",
+  "address": "8 rue de l'Industrie, 00000 Démoville",
+  "objects": 48,
+  "demo": true
+ },
+ {
+  "id": "brasserie-canal",
+  "name": "Brasserie du Canal",
+  "eyebrow": "ERP type N · 5e catégorie · 1 niveau",
+  "address": "3 quai du Canal, 00000 Démoville",
+  "objects": 15,
+  "demo": true
+ }
+]

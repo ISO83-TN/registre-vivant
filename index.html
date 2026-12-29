@@ -89,6 +89,24 @@ main.grid{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,
 .placebar{position:absolute;left:10px;right:10px;top:10px;z-index:3;background:var(--panel);border:1px solid var(--brand);border-left:4px solid var(--brand);border-radius:6px;padding:8px 10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .placebar button{margin-left:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
 .rv-row{display:flex;gap:8px;flex-wrap:wrap}
+.sites-link{margin-left:10px;color:#fff;font-weight:600;letter-spacing:.04em;text-underline-offset:3px;border:1px solid #6F6C76;border-radius:6px;padding:3px 9px;text-decoration:none}
+.sites-link:hover,.sites-link:focus-visible{border-color:var(--brand);outline:none}
+.sites{max-width:1080px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 40px;display:flex;flex-direction:column;gap:14px}
+.sites h2{font-family:var(--f-display);font-weight:600;font-size:20px;margin:10px 0 0}
+.site-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.site-card{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.site-card:hover{border-color:var(--brand);box-shadow:inset 3px 0 0 var(--brand)}
+.site-card .eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.site-card h3{margin:0;font-family:var(--f-display);font-weight:600;font-size:19px}
+.site-card h3 a{color:var(--fg);text-decoration:none}
+.site-card .meta{font-size:13px;color:var(--muted)}
+.site-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.site-tag{font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;border:1px solid currentColor;color:var(--muted)}
+.site-tag.local{color:var(--accent)}
+.site-msg{margin:0;background:var(--panel);border:1px solid var(--brand);border-left:4px solid var(--brand);border-radius:6px;padding:10px 12px;font-size:13px}
+.btn-cta{display:inline-flex;align-items:center;min-height:44px;background:var(--brand);color:#19171C;border:0;border-radius:0;padding:10px 16px;cursor:pointer;font-family:var(--f-display);font-weight:600;letter-spacing:.05em;text-transform:uppercase;font-size:14px}
+.btn-sec{display:inline-flex;align-items:center;min-height:40px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 14px;cursor:pointer;font:inherit;font-size:13px;color:var(--fg);text-decoration:none}
+.btn-cta:focus-visible,.btn-sec:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .eq-head .lot{color:var(--fg)!important}
 .tools button:focus-visible,.chip:focus-visible,.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .tabs{display:flex;flex-wrap:wrap;column-gap:4px;border-bottom:1px solid var(--line)}
@@ -210,13 +228,14 @@ figure.photo figcaption a{color:inherit}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
 
-<div class="app">
+<div class="sites" id="sites" hidden></div>
+<div class="app" id="app" hidden>
   <header class="bar">
     <div class="brand">
-      <span class="logo"><em>NT</em> Ingénierie · Registre Vivant</span>
-      <span class="eyebrow">ERP type R · 3e catégorie · 2 niveaux + toiture</span>
-      <h1>Groupe scolaire Les Tilleuls</h1>
-      <span class="sub">Maquette d'exploitation tous lots : CFO, CFA, SSI, plomberie, CVC <span class="demo-tag">démonstration · données fictives</span></span>
+      <span class="logo"><em>NT</em> Ingénierie · Registre Vivant <a class="sites-link" href="?sites">Mes sites</a></span>
+      <span class="eyebrow" id="s-eyebrow"></span>
+      <h1 id="s-name"></h1>
+      <span class="sub"><span id="s-sub"></span> <span class="demo-tag" id="s-demo">démonstration · données fictives</span></span>
     </div>
     <div class="kpis" id="kpis"></div>
   </header>
@@ -248,7 +267,7 @@ figure.photo figcaption a{color:inherit}
         <select id="sec-mode"><option value="none">Pas de coupe</option><option value="h">Coupe horizontale (niveau)</option><option value="l">Coupe longitudinale</option><option value="t">Coupe transversale</option></select>
         <input type="range" id="sec-pos" min="0" max="100" step="0.1" value="50" aria-label="Position de la coupe" disabled>
         <div class="row2"><span>Position : <span class="val" id="sec-val">—</span></span></div>
-        <div class="row2"><button type="button" id="sec-inv" disabled>Inverser</button><button type="button" data-cut="1.6" data-only="RDC">Plan RDC</button><button type="button" data-cut="5.2" data-only="R1">Plan R+1</button></div>
+        <div class="row2" id="cuts"><button type="button" id="sec-inv" disabled>Inverser</button></div>
       </div>
       <div class="hint">Glisser pour tourner · molette ou pincer pour zoomer · cliquer sur un équipement ou sur le sol d'un local</div>
       <div class="tip" id="tip" hidden></div>
@@ -272,15 +291,14 @@ figure.photo figcaption a{color:inherit}
 <script src="lib/OrbitControls.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script>
-(function(){
+function startApp(SITE,SITE_ID,SITE_LOCAL){
 "use strict";
-const ARTIFACT_URL = location.origin + location.pathname;
-const H = 3.6; // hauteur d'étage
-const LEVELS = [
-  {id:"RDC", name:"Rez-de-chaussée", z:0},
-  {id:"R1", name:"Étage R+1", z:H},
-  {id:"TT", name:"Toiture-terrasse", z:2*H}
-];
+// Le bâtiment vient d'un fichier de site (sites/<id>.json, ou fichier ouvert sur cet appareil) : voir README.
+const ARTIFACT_URL = location.origin + location.pathname + (SITE_ID==="tilleuls"?"":"?site="+encodeURIComponent(SITE_ID));
+const SK = SITE_ID==="tilleuls"?"":"-"+SITE_ID; // suffixe des clés de stockage ; Les Tilleuls garde ses clés d'origine
+const H = SITE.H; // hauteur d'étage
+const LEVELS = SITE.levels;
+const SW = SITE.size[0], SD = SITE.size[1], SCL = Math.max(SW,SD*2.5)/40; // emprise et échelle de cadrage (1 pour 40 × 16 m)
 const LOTS = {
   ELEC:{name:"Courants forts", color:"--elec"},
   CFA:{name:"Courants faibles", color:"--cfa"},
@@ -289,289 +307,33 @@ const LOTS = {
   CVC:{name:"CVC", color:"--cvc"},
   ARCHI:{name:"Architecture", color:"--archi"}
 };
-// Locaux (plan : x 0→40 m, y 0→16 m ; couloir central y 7→9)
-const ROOMS = [
-  ["RDC","Classe 1",0,0,10,7],["RDC","Classe 2",10,0,20,7],["RDC","Classe 3",20,0,28,7],["RDC","Chaufferie",28,0,34,7],["RDC","Local TGBT",34,0,40,7],
-  ["RDC","Circulation RDC",0,7,40,9],
-  ["RDC","Hall / accueil",0,9,10,16],["RDC","Restaurant scolaire",10,9,25,16],["RDC","Cuisine",25,9,32,16],["RDC","Sanitaires RDC",32,9,40,16],
-  ["R1","Classe 4",0,0,10,7],["R1","Classe 5",10,0,20,7],["R1","Classe 6",20,0,30,7],["R1","Classe 7",30,0,40,7],
-  ["R1","Circulation R+1",0,7,40,9],
-  ["R1","Salle informatique",0,9,10,16],["R1","BCD",10,9,20,16],["R1","Classe 8",20,9,30,16],["R1","Sanitaires R+1",30,9,40,16]
-];
+const ROOMS = SITE.rooms;
 
 // ---------- Équipements ----------
 const gid = (s)=>{const c="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}let o="";for(let i=0;i<22;i++){h=Math.imul(h^(h>>>13),2654435761)>>>0;o+=c[h%64]}return o};
 const EQ = [];
-function eq(o){o.guid=gid(o.id);o.parts=o.parts||[];EQ.push(o);return o}
-
-eq({id:"TGBT",rep:"TGBT",name:"Tableau général basse tension",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"RDC",room:"Local TGBT",
-  parts:[{b:[35.2,6.3,0,37.8,6.9,2.0]}],
-  props:{"Arrivée":"Tarif jaune 144 kVA · 400 V TT","Interrupteur général":"INS 400 A","Icc estimé au JDB":"8,4 kA","Indice de protection":"IP30 / IK07","Forme":"Forme 2","Année de pose":"1998, modifiée 2011 et 2019","Note de calcul":"NF C 15-100 · 2026-05 · conforme"},
-  circuits:[["Q1","NSX 160","100 A","TM-D","4×35 mm²","TD-RDC"],["Q2","NSX 160","125 A","TM-D","4×50 mm²","TD-R1"],["Q3","NSX 100","80 A","TM-D","4×25 mm²","TD-CUISINE"],["Q4","NSX 100","63 A","TM-D","4×16 mm²","TD-CHAUFF"],["Q5","NSX 100","40 A","TM-D","4×10 mm²","TD-CTA"],["Q6","iC60","16 A","C","3G2,5 mm²","CMSI / ECS"]],
-  icc:"Icc max 8,4 kA",
-  obs:[{ref:"OBS-2026-01",g:"crit",t:"Schéma unifilaire de l'armoire absent ou ne correspondant pas à l'installation (départs Q5 et Q6 non représentés).",a:"Reconstitution de l'unifilaire et affichage via QR code.",s:"done"},
-       {ref:"OBS-2026-02",g:"warn",t:"Repérage des départs incomplet sur le jeu de barres aval.",a:"Étiquetage gravé des départs Q1 à Q6.",s:"prog"}]});
-eq({id:"TD-RDC",rep:"TD-RDC",name:"Tableau divisionnaire RDC",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"RDC",room:"Circulation RDC",
-  parts:[{b:[14.5,6.75,0.6,15.5,7.0,2.0]}],
-  props:{"Alimentation":"TGBT / Q1 · 4×35 mm² · 32 m","Protection de tête":"NSX 160 · 100 A","Différentiel":"30 mA type A par rangée","Icc au tableau":"4,1 kA","Chute de tension":"1,9 % (≤ 3 % éclairage)","Indice de protection":"IP40"},
-  circuits:[["D1","iC60","16 A","C","3G1,5 mm²","Éclairage classes 1-2"],["D2","iC60","16 A","C","3G1,5 mm²","Éclairage classe 3 + circ."],["D3","iC60","20 A","C","3G2,5 mm²","PC classes 1-2"],["D4","iC60","20 A","C","3G2,5 mm²","PC classe 3"],["D5","iC60","16 A","C","3G2,5 mm²","Hall / accueil"],["D6","iC60","10 A","C","3G1,5 mm²","BAES RDC"]],
-  icc:"Icc 4,1 kA",
-  obs:[{ref:"OBS-2026-03",g:"crit",t:"Dispositif différentiel 30 mA de la rangée 2 sans déclenchement au bouton test.",a:"Remplacement de l'interrupteur différentiel, essai consigné.",s:"open"},
-       {ref:"OBS-2026-04",g:"warn",t:"Obturateurs manquants sur deux emplacements libres.",a:"Pose d'obturateurs.",s:"done"}]});
-eq({id:"TD-R1",rep:"TD-R1",name:"Tableau divisionnaire R+1",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"R1",room:"Circulation R+1",
-  parts:[{b:[14.5,6.75,H+0.6,15.5,7.0,H+2.0]}],
-  props:{"Alimentation":"TGBT / Q2 · 4×50 mm² · 41 m","Protection de tête":"NSX 160 · 125 A","Différentiel":"30 mA type A par rangée","Icc au tableau":"3,6 kA","Chute de tension":"2,3 %","Indice de protection":"IP40"},
-  circuits:[["D1","iC60","16 A","C","3G1,5 mm²","Éclairage classes 4-5"],["D2","iC60","16 A","C","3G1,5 mm²","Éclairage classes 6-7"],["D3","iC60","20 A","C","3G2,5 mm²","PC classes 4-7"],["D4","iC60","32 A","C","3G6 mm²","Salle informatique"],["D5","iC60","16 A","C","3G1,5 mm²","BCD + classe 8"],["D6","iC60","10 A","C","3G1,5 mm²","BAES R+1"]],
-  icc:"Icc 3,6 kA",
-  obs:[{ref:"OBS-2026-05",g:"crit",t:"Aucun schéma présent dans le tableau.",a:"Unifilaire reconstitué sur photos, QR code posé en porte.",s:"done"},
-       {ref:"OBS-2026-06",g:"warn",t:"Échauffement anormal à la borne du départ D4 (thermographie : +38 K).",a:"Resserrage et contrôle de la section ; vérifier la charge salle informatique.",s:"open"}]});
-eq({id:"TD-CUISINE",rep:"TD-CUIS",name:"Tableau divisionnaire cuisine",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"RDC",room:"Cuisine",
-  parts:[{b:[31.3,14.5,0.6,31.6,15.5,2.0]}],
-  props:{"Alimentation":"TGBT / Q3 · 4×25 mm² · 18 m","Protection de tête":"NSX 100 · 80 A","Indice de protection":"IP55 (local humide)","Icc au tableau":"5,2 kA"},
-  circuits:[["C1","iC60","32 A","C","5G6 mm²","Four mixte"],["C2","iC60","20 A","C","5G2,5 mm²","Lave-vaisselle"],["C3","iC60","16 A","C","3G2,5 mm²","Chambre froide"],["C4","iC60","16 A","C","3G1,5 mm²","Éclairage cuisine"]],
-  icc:"Icc 5,2 kA", obs:[]});
-eq({id:"TD-CHAUFF",rep:"TD-CH",name:"Tableau chaufferie",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"RDC",room:"Chaufferie",
-  parts:[{b:[28.3,0.4,0.6,28.6,1.4,2.0]}],
-  props:{"Alimentation":"TGBT / Q4 · 4×16 mm² · 9 m","Protection de tête":"NSX 100 · 63 A","Arrêt d'urgence":"Coup de poing extérieur au local","Indice de protection":"IP55"},
-  circuits:[["H1","GV2","6,3 A","moteur","4G1,5 mm²","Circulateur réseau Nord"],["H2","GV2","6,3 A","moteur","4G1,5 mm²","Circulateur réseau Sud"],["H3","iC60","10 A","C","3G1,5 mm²","Chaudière 1"],["H4","iC60","10 A","C","3G1,5 mm²","Chaudière 2"],["H5","iC60","10 A","C","3G1,5 mm²","Régulation"]],
-  icc:"Icc 6,0 kA",
-  obs:[{ref:"OBS-2026-07",g:"warn",t:"Arrêt d'urgence extérieur de la chaufferie non signalé.",a:"Pose d'une plaque de signalisation.",s:"open"}]});
-eq({id:"TD-CTA",rep:"TD-CTA",name:"Coffret toiture CTA",lot:"ELEC",ifc:"IfcElectricDistributionBoard",level:"TT",room:"Toiture-terrasse",
-  parts:[{b:[29.0,3.0,2*H,29.3,3.8,2*H+1.2]}],
-  props:{"Alimentation":"TGBT / Q5 · 4×10 mm² · 26 m","Protection de tête":"NSX 100 · 40 A","Indice de protection":"IP65 extérieur"},
-  circuits:[["V1","GV2","10 A","moteur","4G2,5 mm²","Ventilateur soufflage"],["V2","GV2","10 A","moteur","4G2,5 mm²","Ventilateur reprise"],["V3","iC60","16 A","C","3G2,5 mm²","Batterie électrique appoint"]],
-  icc:"Icc 2,8 kA", obs:[]});
-eq({id:"CDC-RDC",rep:"CDC-RDC",name:"Chemin de câbles circulation RDC",lot:"ELEC",ifc:"IfcCableCarrierSegment",level:"RDC",room:"Circulation RDC",
-  parts:[{b:[1,7.9,3.0,38,8.2,3.08]},{b:[37.6,6.4,2.0,37.9,7.9,3.08]}],
-  props:{"Type":"Dalle perforée 300 × 60 mm","Taux de remplissage":"42 %","Réserve":"Oui (≥ 30 %)","Hauteur de pose":"3,00 m sous faux plafond"}, obs:[]});
-eq({id:"CDC-R1",rep:"CDC-R1",name:"Chemin de câbles circulation R+1",lot:"ELEC",ifc:"IfcCableCarrierSegment",level:"R1",room:"Circulation R+1",
-  parts:[{b:[1,7.9,H+3.0,38,8.2,H+3.08]},{b:[37.6,7.9,3.08,37.9,8.2,H+3.0]}],
-  props:{"Type":"Dalle perforée 200 × 60 mm","Taux de remplissage":"55 %","Réserve":"Limite","Traversée de plancher":"Calfeutrée coupe-feu 1 h"},
-  obs:[{ref:"OBS-2026-08",g:"warn",t:"Calfeutrement coupe-feu de la traversée de plancher à reprendre après passage d'un câble neuf.",a:"Reprise du calfeutrement, photo au dossier.",s:"open"}]});
-eq({id:"SSI",rep:"CMSI",name:"Centralisateur de mise en sécurité incendie",lot:"ELEC",ifc:"IfcAlarm",level:"RDC",room:"Hall / accueil",
-  parts:[{b:[0.3,14.6,1.0,0.5,15.4,1.8]}],
-  props:{"Catégorie SSI":"A","Zones de détection":"8","Zones d'alarme":"2","Dernier essai":"2026-09-15 · conforme"}, obs:[]});
-// Éclairage : ensembles par niveau
-function lumGrid(level,z,rooms){const parts=[];rooms.forEach(([x0,y0,x1,y1])=>{const nx=Math.max(2,Math.round((x1-x0)/4)),ny=2;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const cx=x0+(i+.5)*(x1-x0)/nx,cy=y0+(j+.5)*(y1-y0)/ny;parts.push({b:[cx-.6,cy-.3,z+3.15,cx+.6,cy+.3,z+3.2],lum:1})}});return parts}
-eq({id:"ECL-RDC",rep:"ECL-RDC",name:"Éclairage des classes RDC",lot:"ELEC",ifc:"IfcLightFixture",level:"RDC",room:"Classes 1 à 3",
-  parts:lumGrid("RDC",0,[[0,0,10,7],[10,0,20,7],[20,0,28,7]]),
-  props:{"Luminaires":"Dalles LED 600 × 600 · 36 W","Éclairement moyen":"312 lx (≥ 300 lx)","Commande":"Détection de présence + gradation","Circuits":"TD-RDC / D1, D2"}, obs:[]});
-eq({id:"ECL-R1",rep:"ECL-R1",name:"Éclairage des classes R+1",lot:"ELEC",ifc:"IfcLightFixture",level:"R1",room:"Classes 4 à 7",
-  parts:lumGrid("R1",H,[[0,0,10,7],[10,0,20,7],[20,0,30,7],[30,0,40,7]]),
-  props:{"Luminaires":"Tubes fluorescents T8 2×58 W (origine)","Éclairement moyen":"248 lx (< 300 lx)","Commande":"Interrupteurs","Circuits":"TD-R1 / D1, D2"}, obs:[]});
-eq({id:"BAES",rep:"BAES",name:"Éclairage de sécurité (BAES)",lot:"ELEC",ifc:"IfcLightFixture",level:"RDC",room:"Circulations RDC et R+1",
-  parts:[3,11,19,27,35].flatMap(x=>[{b:[x-.2,8.95,2.3,x+.2,9.0,2.45]},{b:[x-.2,8.95,H+2.3,x+.2,9.0,H+2.45]}]),
-  props:{"Blocs":"10 BAES évacuation 45 lm, SATI","Autonomie":"1 h","Dernier test":"2026-09-15"}, obs:[]});
-// CVC
-eq({id:"CH-1",rep:"CH-1",name:"Chaudière gaz à condensation n° 1",lot:"CVC",ifc:"IfcBoiler",level:"RDC",room:"Chaufferie",
-  parts:[{b:[29.5,3.8,0,30.9,5.2,1.9]}],
-  props:{"Puissance utile":"180 kW","Énergie":"Gaz naturel","Rendement PCI":"108 % (30 %)","Mise en service":"2014","Entretien annuel":"2026-09-02"},
-  obs:[{ref:"OBS-2026-11",g:"warn",t:"Plaque de rinçage du conduit de fumées non accessible.",a:"Déplacer le stockage devant la trappe.",s:"done"}]});
-eq({id:"CH-2",rep:"CH-2",name:"Chaudière gaz à condensation n° 2",lot:"CVC",ifc:"IfcBoiler",level:"RDC",room:"Chaufferie",
-  parts:[{b:[31.6,3.8,0,33.0,5.2,1.9]}],
-  props:{"Puissance utile":"180 kW","Énergie":"Gaz naturel","Mise en service":"2014","Entretien annuel":"2026-09-02"}, obs:[]});
-eq({id:"RES-CH",rep:"RES-CH",name:"Réseau de chauffage (départ / retour)",lot:"CVC",ifc:"IfcPipeSegment",level:"RDC",room:"Circulations",
-  parts:[{b:[1,7.35,2.7,30,7.5,2.85]},{b:[1,7.6,2.7,30,7.75,2.85]},{b:[1,7.35,H+2.7,30,7.5,H+2.85]},{b:[1,7.6,H+2.7,30,7.75,H+2.85]},{b:[29.6,7.35,1.9,29.75,7.5,H+2.85]}],
-  props:{"Régime":"70 / 50 °C","Diamètre principal":"DN 65 acier","Calorifuge":"Laine minérale 30 mm","Circulateurs":"2 × vitesse variable"}, obs:[]});
-eq({id:"RAD",rep:"RAD",name:"Émetteurs (radiateurs) des classes",lot:"CVC",ifc:"IfcSpaceHeater",level:"RDC",room:"Classes 1 à 8",
-  parts:[0,1].flatMap(l=>[2,6,12,16,22,26,32,36].filter(x=>l===1||x<28).map(x=>({b:[x-.8,0.15,l*H+0.2,x+.8,0.3,l*H+0.8]}))),
-  props:{"Type":"Radiateurs acier à panneaux","Robinets":"Thermostatiques","Équilibrage":"Non documenté"}, obs:[]});
-eq({id:"CTA",rep:"CTA-01",name:"Centrale de traitement d'air double flux",lot:"CVC",ifc:"IfcUnitaryEquipment",level:"TT",room:"Toiture-terrasse",
-  parts:[{b:[30,2,2*H,36,4.6,2*H+1.8]}],
-  props:{"Débit":"6 500 m³/h","Récupération":"Échangeur rotatif · 78 %","Filtres":"ePM1 55 % / ePM10 50 %","Batterie":"Eau chaude + appoint électrique","Dernier entretien":"2026-03-10"},
-  obs:[{ref:"OBS-2026-12",g:"warn",t:"Filtres de soufflage colmatés (perte de charge au-delà de la valeur de remplacement).",a:"Remplacement des filtres, relevé au carnet d'entretien.",s:"prog"}]});
-eq({id:"GAINES",rep:"GA-SOU",name:"Gaines de soufflage",lot:"CVC",ifc:"IfcDuctSegment",level:"R1",room:"Circulations et gaine technique",
-  parts:[{b:[33,4.6,2*H,34,5.6,2*H+0.6]},{b:[33,7.0,0.4,34,8.0,2*H+0.6]},{b:[2,8.3,H+3.1,33,8.9,H+3.45]},{b:[2,8.3,3.1,33,8.9,3.45]}],
-  props:{"Section principale":"600 × 350 mm","Matériau":"Acier galvanisé, isolé","Clapets coupe-feu":"4 (CF-01 à CF-04)"},
-  obs:[{ref:"OBS-2026-13",g:"crit",t:"Clapet coupe-feu CF-03 non réarmé après essai.",a:"Réarmement et essai de commande depuis le CMSI.",s:"open"}]});
-eq({id:"EXT-CUIS",rep:"EXT-01",name:"Tourelle d'extraction cuisine",lot:"CVC",ifc:"IfcFan",level:"TT",room:"Toiture-terrasse",
-  parts:[{b:[27,12,2*H,28.2,13.2,2*H+1.1]}],
-  props:{"Débit":"3 200 m³/h","Type":"Tourelle 400 °C / 2 h","Asservissement":"Hotte cuisine"}, obs:[]});
-// ---------- Courants faibles (CFA) ----------
-eq({id:"BAIE-VDI",rep:"BAIE-01",name:"Baie de brassage VDI",lot:"CFA",ifc:"IfcCommunicationsAppliance",kind:"baie",level:"R1",room:"Salle informatique",
-  parts:[{b:[0.3,14.9,H,1.1,15.7,H+2.05]}],
-  props:{"Type":"Baie 42U 800 × 800 mm, porte vitrée","Équipement actif":"2 commutateurs PoE+ 48 ports, routeur, pare-feu","Câblage":"Cat. 6A U/FTP · 186 prises RJ45","Rocades":"Fibre OM4 12 brins vers sous-répartiteur RDC","Onduleur":"3 kVA · autonomie 15 min","Alimentation":"TD-R1 / D4 (circuit dédié)","Mise en service":"2019"},
-  obs:[]});
-eq({id:"WIFI",rep:"WIFI",name:"Bornes Wi-Fi",lot:"CFA",ifc:"IfcCommunicationsAppliance",level:"R1",room:"Classes et BCD",
-  parts:[[5,3.5,0],[15,3.5,0],[24,3.5,0],[5,3.5,H],[15,3.5,H],[25,3.5,H],[35,3.5,H],[15,12.5,H]].map(([x,y,z])=>({b:[x-.15,y-.15,z+3.18,x+.15,y+.15,z+3.24]})),
-  props:{"Matériel":"Points d'accès Wi-Fi 6 plafonniers, PoE","Alimentation":"Switch PoE de la baie BAIE-01","Couverture":"Classes, BCD, salle informatique"}, obs:[]});
-eq({id:"PORTIER",rep:"INT-01",name:"Portier vidéo de l'entrée",lot:"CFA",ifc:"IfcCommunicationsAppliance",kind:"inter",level:"RDC",room:"Hall / accueil",
-  parts:[{b:[0.02,11.8,1.35,0.12,12.2,1.7]}],
-  props:{"Type":"Platine de rue vidéo 2 fils, 1 bouton","Poste intérieur":"Moniteur à l'accueil + renvoi bureau de direction","Gâche":"Ventouse 300 kg, déverrouillage SSI","Mise en service":"2017"},
-  obs:[]});
-eq({id:"BADGE",rep:"CA-01",name:"Contrôle d'accès porte de service",lot:"CFA",ifc:"IfcSensor",kind:"badge",level:"RDC",room:"Cuisine",
-  parts:[{b:[31.2,15.88,1.15,31.45,15.98,1.4]}],
-  props:{"Type":"Lecteur de badges MIFARE + clavier","Porte":"Porte de livraison de la cuisine","Gestion":"Centrale autonome, 40 badges actifs","Asservissement SSI":"Déverrouillage sur alarme générale"},
-  obs:[]});
-eq({id:"PPMS",rep:"PPMS-01",name:"Alarme PPMS (alerte intrusion et confinement)",lot:"CFA",ifc:"IfcAlarm",kind:"sirene",level:"RDC",room:"Hall / accueil",
-  parts:[{b:[0.02,13.2,1.3,0.14,13.8,1.8]},{b:[19.9,8.95,2.5,20.3,9.0,2.75]},{b:[19.9,8.95,H+2.5,20.3,9.0,H+2.75]}],
-  props:{"Fonction":"Alerte attentat-intrusion et confinement, son distinct de l'alarme incendie","Composition":"Centrale à l'accueil, 2 diffuseurs (RDC et R+1), 3 boutons de déclenchement","Dernier exercice":"2026-10-06","Référence":"Plan particulier de mise en sûreté de l'école"},
-  obs:[]});
-
-// ---------- Sécurité incendie (SSI) ----------
-EQ.find(e=>e.id==="SSI").lot="SSI";
-Object.assign(EQ.find(e=>e.id==="SSI"),{kind:"cmsi",props:{"Catégorie SSI":"A","ECS":"Centrale adressable · 5 zones de détection","CMSI":"2 zones de mise en sécurité (ZS), 2 zones d'alarme (ZA)","Alarme":"Type 1","Asservissements":"Portes coupe-feu, clapets CF-01 à CF-04, arrêt CTA, déverrouillage accès","Alimentation":"AES 24 V · batteries 2 × 12 V 17 Ah (remplacées 2024-09)","Dernier essai":"2026-09-15 · conforme","Mise en service":"2009"}});
-eq({id:"DET",rep:"DET",name:"Détecteurs automatiques d'incendie",lot:"SSI",ifc:"IfcSensor",level:"RDC",room:"Circulations et locaux à risques",
-  parts:[[6,8,0],[16,8,0],[26,8,0],[36,8,0],[37,3.5,0],[31,3.5,0],[28.5,12.5,0],[5,12.5,0],[6,8,H],[16,8,H],[26,8,H],[36,8,H],[5,12.5,H],[15,12.5,H]].map(([x,y,z])=>({b:[x-.1,y-.1,z+3.2,x+.1,y+.1,z+3.3]})),
-  props:{"Technologie":"Détecteurs ponctuels adressables","Zones":"ZD1 à ZD5"}, obs:[]});
-eq({id:"DM",rep:"DM",name:"Déclencheurs manuels",lot:"SSI",ifc:"IfcAlarm",level:"RDC",room:"Issues et circulations",
-  parts:[[1.2,9.02,0],[39.5,8.98,0],[20.6,8.98,0],[1.2,9.02,H],[39.5,8.98,H]].map(([x,y,z])=>({b:[x-.06,y-.04,z+1.25,x+.06,y+.04,z+1.37]})),
-  props:{"Type":"Déclencheurs manuels réarmables, rouges","Hauteur":"1,30 m","Implantation":"À chaque issue et dans les circulations"}, obs:[]});
-eq({id:"DS",rep:"DS",name:"Diffuseurs sonores d'alarme",lot:"SSI",ifc:"IfcAlarm",kind:"diffuseur",level:"RDC",room:"Circulations",
-  parts:[[10,8.98,0],[30,8.98,0],[10,8.98,H],[30,8.98,H],[17,15.95,0]].map(([x,y,z])=>({b:[x-.1,y-.05,z+2.6,x+.1,y+.05,z+2.8]})),
-  props:{"Type":"Diffuseurs sonores non autonomes (DSNA) + flash","Signal":"Son normalisé d'évacuation NF S 32-001","Alimentation":"CMSI · ligne de diffusion surveillée"}, obs:[]});
-eq({id:"PCF",rep:"PCF-R1",name:"Porte coupe-feu de recoupement R+1",lot:"SSI",ifc:"IfcDoor",kind:"porte",level:"R1",room:"Circulation R+1",
-  parts:[{b:[19.95,7.05,H,20.05,8.95,H+2.1]},{b:[19.85,8.85,H+2.0,20.15,8.95,H+2.1]}],
-  props:{"Type":"Bloc-porte va-et-vient 2 vantaux EI 30 (CF ½ h)","Maintien":"Ventouses 24 V sur DAS, fermeture sur alarme","Ferme-porte":"Ferme-portes hydrauliques à sélecteur","Dernier essai":"2026-09-15"},
-  obs:[]});
-eq({id:"EXT",rep:"EXT",name:"Extincteurs",lot:"SSI",ifc:"IfcFireSuppressionTerminal",level:"RDC",room:"Tout le bâtiment",
-  parts:[[2.5,8.97,0,"e"],[22,8.97,0,"e"],[38,8.97,0,"e"],[36.5,6.9,0,"c"],[29.5,6.9,0,"p"],[26.5,15.9,0,"c"],[2.5,8.97,H,"e"],[22,8.97,H,"e"],[38,8.97,H,"e"],[1.5,15.9,H,"c"]].map(([x,y,z,t])=>({t,b:[x-.1,y-.1,z+0.15,x+.1,y+.1,z+0.75]})),
-  props:{"Parc":"10 appareils","Vérification annuelle":"2026-01-20 · conforme NF S 61-919"}, obs:[]});
-
-// ---------- Plomberie (PLB) ----------
-eq({id:"CPT-EAU",rep:"CPT-EAU",name:"Compteur général d'eau",lot:"PLB",ifc:"IfcFlowMeter",kind:"compteur",level:"RDC",room:"Chaufferie",
-  parts:[{b:[28.2,6.2,0.4,28.6,6.7,0.7]}],
-  props:{"Calibre":"DN 40 · compteur à télérelève","Pression réseau":"4,2 bar (après réducteur)","Réducteur de pression":"DN 40, réglé à 3,5 bar","Index au 2026-10-01":"14 382 m³","Consommation 2025":"1 260 m³"},
-  obs:[]});
-eq({id:"DISC",rep:"BA-01",name:"Disconnecteur à zone de pression réduite (BA)",lot:"PLB",ifc:"IfcValve",kind:"discon",level:"RDC",room:"Chaufferie",
-  parts:[{b:[28.7,6.2,0.4,29.4,6.6,0.75]}],
-  props:{"Type":"Disconnecteur contrôlable BA DN 25","Protection":"Remplissage du réseau de chauffage","Norme":"NF EN 12729","Dernier contrôle":"2026-04-14 · conforme","Périodicité":"Annuelle, par un vérificateur agréé"},
-  obs:[]});
-eq({id:"ECS",rep:"ECS-01",name:"Ballon d'eau chaude sanitaire de la cuisine",lot:"PLB",ifc:"IfcTank",kind:"ballon",level:"RDC",room:"Cuisine",
-  parts:[{b:[25.3,15.1,0,26.0,15.8,1.9]}],
-  props:{"Type":"Ballon électrique vertical 300 L, résistance stéatite 3 kW","Consigne":"60 °C","Température au départ":"61 °C (relevé 2026-10-01)","Température au retour de boucle":"53 °C (relevé 2026-10-01)","Groupe de sécurité":"Remplacé 2025-08","Alimentation":"TD-CUIS / C2","Mise en service":"2015"},
-  obs:[{ref:"OBS-2026-21",g:"warn",rap:"ECS-2026",t:"Température au retour de boucle d'ECS inférieure à 50 °C (relevé 48 °C).",a:"Équilibrer la boucle et vérifier le circulateur de bouclage.",s:"done"}]});
-eq({id:"RES-EAU",rep:"RES-EAU",name:"Réseaux eau froide et eau chaude",lot:"PLB",ifc:"IfcPipeSegment",level:"RDC",room:"Circulations et sanitaires",
-  parts:[{b:[25,7.08,2.45,39.6,7.18,2.55]},{b:[25,7.22,2.45,39.6,7.32,2.55]},{b:[39.45,7.08,2.45,39.6,7.32,H+2.55]},{b:[30,7.08,H+2.45,39.6,7.18,H+2.55]},{b:[30,7.22,H+2.45,39.6,7.32,H+2.55]},{b:[28.6,6.4,0.5,28.7,7.18,2.55]}],
-  props:{"Matériau":"Cuivre écroui, PER sur les antennes","Diamètre principal":"DN 32 eau froide · DN 25 eau chaude bouclée","Calorifuge":"Mousse élastomère 13 mm sur l'ECS","Vannes de sectionnement":"Une par niveau et par bloc sanitaire"},
-  obs:[]});
-eq({id:"SAN-RDC",rep:"SAN-RDC",name:"Bloc sanitaire RDC",lot:"PLB",ifc:"IfcSanitaryTerminal",kind:"san",level:"RDC",room:"Sanitaires RDC",
-  parts:[...[33.2,34.6,36,37.4].map(x=>({b:[x,15.2,0,x+.5,15.9,0.45]})),{b:[33,9.2,0.75,38,9.7,0.9]}],
-  props:{"Équipements":"4 WC enfants, 1 WC PMR, 1 rangée de 6 lavabos","Robinetterie":"Temporisée, mitigeurs thermostatiques en tête","Eau chaude":"Lavabos uniquement, 38 °C maximum au point de puisage"},
-  obs:[{ref:"OBS-2026-22",g:"warn",rap:"",t:"Chasse d'eau du WC n° 3 en fuite permanente.",a:"Remplacer le mécanisme de chasse.",s:"open"}]});
-eq({id:"SAN-R1",rep:"SAN-R1",name:"Bloc sanitaire R+1",lot:"PLB",ifc:"IfcSanitaryTerminal",kind:"san",level:"R1",room:"Sanitaires R+1",
-  parts:[...[31.2,32.6,34,35.4].map(x=>({b:[x,15.2,H,x+.5,15.9,H+0.45]})),{b:[31,9.2,H+0.75,36,9.7,H+0.9]}],
-  props:{"Équipements":"4 WC enfants, 1 rangée de 6 lavabos","Robinetterie":"Temporisée"},
-  obs:[]});
-eq({id:"BAG",rep:"BAG-01",name:"Séparateur à graisses de la cuisine",lot:"PLB",ifc:"IfcInterceptor",kind:"bag",level:"RDC",room:"Cuisine",
-  parts:[{b:[30.2,9.4,0,31.6,10.4,0.35]}],
-  props:{"Type":"Séparateur à graisses enterré avec débourbeur, NG 4","Matériau":"Polyéthylène","Accès":"Tampon dans la cuisine","Dernière vidange":"2026-06-30 (bordereau de suivi des déchets conservé)","Périodicité":"Semestrielle"},
-  obs:[]});
-
-// ---------- CVC : compléments ----------
-eq({id:"DET-GAZ",rep:"DG-01",name:"Détection gaz de la chaufferie",lot:"CVC",ifc:"IfcSensor",kind:"det",level:"RDC",room:"Chaufferie",
-  parts:[{b:[33.6,3.5,3.0,33.9,3.8,3.2]}],
-  props:{"Type":"Centrale de détection méthane, 1 tête catalytique","Seuils":"10 % LIE pré-alarme · 20 % LIE coupure","Action":"Coupure de l'électrovanne gaz à l'extérieur du local","Dernier étalonnage":"2025-10-08","Norme":"NF EN 60079-29-1"},
-  obs:[{ref:"OBS-2026-23",g:"warn",rap:"GAZ-2026",t:"Étalonnage annuel de la tête de détection gaz dépassé.",a:"Faire étalonner la tête par le mainteneur.",s:"open"}]});
-
-// Objets unitaires : chaque luminaire, bloc BAES et radiateur a sa propre fiche
+function eq(o){o.guid=gid(SITE_ID==="tilleuls"?o.id:SITE_ID+"/"+o.id);o.parts=o.parts||[];EQ.push(o);return o}
 const pad=n=>String(n).padStart(2,"0");
-function roomAt(lv,x,y){const r=ROOMS.find(([l,n,x0,y0,x1,y1])=>l===lv&&x>=x0&&x<=x1&&y>=y0&&y<=y1);return r?r[1]:"—"}
-function explode(gid,prefix,mk){
-  const g=EQ.find(e=>e.id===gid);
-  g.kids=g.parts.map((p,i)=>{const lv=partLevel(p),room=roomAt(lv,(p.b[0]+p.b[3])/2,(p.b[1]+p.b[4])/2);
-    const d=mk(p,i,room,lv);
-    return eq({id:gid+"-"+pad(i+1),rep:prefix+"-"+pad(i+1),name:d.name,lot:g.lot,ifc:g.ifc,level:lv,room,parent:gid,kind:d.kind,parts:[p],props:d.props,obs:d.obs||[]}).id});
-  g.kind=EQ.find(q=>q.id===g.kids[0]).kind; g.parts=[]; g.props=Object.assign({"Nombre d'objets":String(g.kids.length)},g.props);
-}
-let c6=0;
-explode("ECL-RDC","L-RDC",(p,i,room)=>({kind:"dalle",name:"Dalle LED · "+room,
-  props:{"Type":"Dalle LED 600 × 600 encastrée","Puissance":"36 W","Flux":"4 000 lm · 4 000 K","Circuit":room==="Classe 3"?"TD-RDC / D2":"TD-RDC / D1","Commande":"Détection de présence + gradation","Hauteur de pose":"3,15 m (faux plafond)","Mise en service":"2019","État":"Bon"}}));
-explode("ECL-R1","L-R1",(p,i,room)=>{const o=[];
-  if(room==="Classe 6"&&c6<2){c6++;o.push({ref:c6===1?"OBS-2026-09":"OBS-2026-14",g:"warn",t:"Continuité du conducteur de protection (PE) non assurée sur ce luminaire.",a:"Reprise du conducteur PE et mesure de continuité.",s:"open"})}
-  return {kind:"t8",name:"Luminaire T8 2×58 W · "+room,obs:o,
-  props:{"Type":"Réglette fluorescente T8 2 × 58 W","Puissance":"2 × 58 W + ballast ferromagnétique","Circuit":(room==="Classe 4"||room==="Classe 5")?"TD-R1 / D1":"TD-R1 / D2","Commande":"Interrupteur","Hauteur de pose":"3,20 m","Mise en service":"1998 (origine)","État":"Vieillissant · passage LED conseillé"}}});
-explode("BAES","BAES",(p,i,room,lv)=>{const o=[];
-  if(lv==="R1"&&(i===3||i===7))o.push({ref:i===3?"OBS-2026-10":"OBS-2026-15",g:"crit",t:"Bloc hors service : autonomie insuffisante à l'essai.",a:"Remplacement du bloc, essai consigné au registre.",s:"done"});
-  return {kind:"baes",name:"Bloc BAES évacuation · "+room,obs:o,
-  props:{"Type":"BAES évacuation 45 lm, SATI","Autonomie":"1 h","Circuit":lv==="RDC"?"TD-RDC / D6":"TD-R1 / D6","Hauteur de pose":"2,30 m","Dernier test":"2026-09-15","État":o.length?"Remplacé le 2026-03-20":"Bon"}}});
-explode("RAD","RAD",(p,i,room)=>({kind:"rad",name:"Radiateur · "+room,
-  props:{"Type":"Radiateur acier à panneaux","Puissance":"1 500 W (estimée, régime 70/50 °C)","Robinet":"Thermostatique","Réseau":"RES-CH","Équilibrage":"Non documenté"}}));
-explode("WIFI","AP",(p,i,room)=>({kind:"wifi",name:"Borne Wi-Fi · "+room,
-  props:{"Type":"Point d'accès Wi-Fi 6 plafonnier, 2 × 2 MIMO","Alimentation":"PoE+ depuis BAIE-01","Prise":"RJ45 cat. 6A repérée "+("P-"+pad(40+i)),"Hauteur de pose":"3,20 m (faux plafond)","Mise en service":"2023"}}));
-let detBcd=0;
-explode("DET","DET",(p,i,room,lv)=>{const o=[];
-  const typ=room==="Cuisine"?"Thermovélocimétrique adressable":room==="Chaufferie"?"Thermostatique 78 °C adressable":"Optique de fumée adressable";
-  if(room==="BCD"&&!detBcd++)o.push({ref:"OBS-2025-32",g:"warn",rap:"SSI-2025",t:"Détecteur encrassé : signal de maintenance remonté par l'ECS.",a:"Nettoyer ou remplacer la tête de détection.",s:"done"});
-  return {kind:"det",name:"Détecteur "+(typ.split(" ")[0].toLowerCase())+" · "+room,obs:o,
-  props:{"Type":typ,"Zone":"ZD"+(lv==="R1"?(room==="BCD"||room==="Salle informatique"?"5":"4"):(["Cuisine","Chaufferie","Local TGBT"].includes(room)?"2":room==="Hall / accueil"?"1":"3")),"Adresse":"Boucle 1 · "+pad(i+1),"Hauteur de pose":"3,30 m","Dernier essai":"2026-09-15 · conforme"}}});
-explode("DM","DM",(p,i,room,lv)=>{const o=[];
-  if(i===0)o.push({ref:"OBS-2025-31",g:"crit",rap:"SSI-2025",t:"Déclencheur manuel du hall : membrane cassée et capot de protection absent.",a:"Remplacer la membrane, poser un capot de protection (local accessible aux élèves).",s:"done"});
-  return {kind:"dm",name:"Déclencheur manuel · "+room,obs:o,
-  props:{"Type":"Déclencheur manuel à membrane réarmable","Zone":"ZD"+(lv==="R1"?"4":"3"),"Adresse":"Boucle 1 · "+pad(30+i),"Hauteur de pose":"1,30 m","Dernier essai":"2026-09-15 · conforme"}}});
-explode("DS","DS",(p,i,room)=>({kind:"diffuseur",name:"Diffuseur sonore · "+room,
-  props:{"Type":"Diffuseur sonore non autonome avec flash","Zone d'alarme":"ZA"+(i<2||i===4?"1":"2"),"Niveau sonore":"92 dB(A) à 1 m","Dernier essai":"2026-09-15 · audible dans tous les locaux"}}));
-explode("EXT","EXT",(p,i,room)=>{const T={e:["Eau pulvérisée + additif 6 L","21A-144B"],c:["CO₂ 2 kg","34B"],p:["Poudre ABC 9 kg","43A-233B-C"]}[p.t];
-  return {kind:"ext",name:"Extincteur "+T[0].split(" ")[0].toLowerCase()+" · "+room,
-  props:{"Type":T[0],"Efficacité":T[1],"N° de série":"EX-"+(2190+i*7),"Date de fabrication":p.t==="c"?"2018":"2021","Dernière vérification":"2026-01-20 · conforme","Prochaine révision (10 ans)":p.t==="c"?"2028":"2031","Hauteur de la poignée":"≤ 1,20 m"}}});
+SITE.eq.forEach(o=>eq(o));
+document.title=SITE.name+" · Registre Vivant";
+document.getElementById("s-eyebrow").textContent=SITE.eyebrow;
+document.getElementById("s-name").textContent=SITE.name;
+document.getElementById("s-sub").textContent=SITE.sub;
+(function(){const t=document.getElementById("s-demo");if(SITE_LOCAL){t.textContent="site ouvert depuis un fichier · sur cet appareil"}else if(!SITE.demo){t.hidden=true}})();
 
 // ---------- Rapports de contrôle réglementaire ----------
-const TODAY=new Date("2026-10-29");
-const REPORTS=[
- {id:"ELEC-2026",lots:["ELEC"],t:"Vérification périodique des installations électriques",ref:"Arrêté du 10 octobre 2000 · ERP art. EL 19 et EC 15 · Code du travail art. R. 4226-16",per:"Annuelle",date:"2026-03-12",next:"2027-03-12",org:"Organisme de contrôle agréé (fictif)",num:"VP-EL-2026-0412",
-  mes:[["Schéma de liaison à la terre","TT"],["Résistance de la prise de terre","18 Ω"],["Isolement des circuits (500 V CC)","> 2 MΩ sur tous les départs"],["Essais des dispositifs différentiels","1 défaut (TD-RDC, rangée 2)"],["Éclairage de sécurité","Autonomie 1 h vérifiée, 2 blocs défaillants"],["Thermographie infrarouge","1 point chaud (TD-R1 / D4)"]]},
- {id:"SSI-2025",lots:["SSI"],t:"Vérification triennale du système de sécurité incendie (catégorie A)",ref:"ERP art. MS 73",per:"Tous les 3 ans",date:"2025-09-23",next:"2028-09-23",org:"Organisme de contrôle agréé (fictif)",num:"VP-SSI-2025-0187",
-  mes:[["Essais de détection","14 détecteurs essayés sur 14"],["Déclencheurs manuels","5 essayés, 1 défectueux"],["Asservissements (DAS)","Portes CF, clapets CF-01 à CF-04, arrêt CTA : fonctionnement contrôlé, CF-03 non réarmé"],["Audibilité de l'alarme","Satisfaisante dans tous les locaux"],["Alimentation de sécurité","Autonomie batteries conforme"]]},
- {id:"SSI-MAINT",lots:["SSI"],t:"Entretien annuel du système de sécurité incendie",ref:"ERP art. MS 58 (contrat d'entretien)",per:"Annuelle",date:"2026-09-15",next:"2027-09-15",org:"Mainteneur SSI (fictif)",num:"ENT-SSI-2026-09",
-  mes:[["Essais fonctionnels","ECS, CMSI, DAS, diffuseurs : conformes"],["Batteries","Tension de floating et autonomie conformes"]]},
- {id:"GAZ-2026",lots:["CVC"],t:"Vérification des installations de chauffage et de gaz",ref:"ERP art. CH 58 et GZ 30",per:"Annuelle",date:"2025-11-05",next:"2026-11-05",org:"Organisme de contrôle agréé (fictif)",num:"VP-CH-2025-0933",
-  mes:[["Étanchéité de l'alimentation gaz","Conforme"],["Coupure extérieure gaz","Manœuvrée, signalée"],["Ventilation de la chaufferie","Amenée d'air et évacuation conformes"],["Analyse de combustion CH-1 / CH-2","CO 18 ppm / 22 ppm"]]},
- {id:"EXT-2026",lots:["SSI"],ids:["EXT"],t:"Vérification annuelle des extincteurs",ref:"ERP art. MS 38 · règle APSAD R4 · NF S 61-919",per:"Annuelle",date:"2026-01-20",next:"2027-01-20",org:"Société de vérification des extincteurs (fictive)",num:"EXT-2026-0058",
-  mes:[["Appareils vérifiés","10 sur 10"],["Appareils remplacés","0"],["Signalisation et accessibilité","Conformes"]]},
- {id:"BA-2026",lots:["PLB"],ids:["DISC"],t:"Contrôle annuel du disconnecteur",ref:"Code de la santé publique art. R. 1321-57 · NF EN 12729",per:"Annuelle",date:"2026-04-14",next:"2027-04-14",org:"Vérificateur agréé de disconnecteurs (fictif)",num:"BA-2026-112",
-  mes:[["Clapet amont","Étanche · ΔP 0,21 bar"],["Clapet aval","Étanche"],["Ouverture de la décharge","0,16 bar (≥ 0,14 bar)"]]},
- {id:"ECS-2026",lots:["PLB"],ids:["ECS"],t:"Surveillance de l'eau chaude sanitaire",ref:"Arrêté du 30 novembre 2005 (température de l'ECS)",per:"Relevé mensuel",date:"2026-10-01",next:"2026-11-01",org:"Exploitant (relevé interne)",num:"RL-ECS-2026-10",
-  mes:[["Départ de production","61 °C"],["Retour de boucle","53 °C"],["Point de puisage le plus éloigné","51 °C"]]}
-];
+const TODAY_ISO=/^\d{4}-\d{2}-\d{2}$/.test(SITE.today||"")?SITE.today:new Date().toISOString().slice(0,10); // date figée pour les démonstrations
+const TODAY=new Date(TODAY_ISO);
+const REPORTS=SITE.reports;
 const repById=Object.fromEntries(REPORTS.map(r=>[r.id,r]));
-const SSI_IDS=["SSI","DET","DM","DS","PCF","GAINES"];
-const REP_SCOPE={"ELEC-2026":e=>e.lot==="ELEC","SSI-2025":e=>SSI_IDS.includes(e.parent||e.id),"SSI-MAINT":e=>SSI_IDS.includes(e.parent||e.id),
- "GAZ-2026":e=>e.lot==="CVC","EXT-2026":e=>(e.parent||e.id)==="EXT","BA-2026":e=>e.id==="DISC","ECS-2026":e=>e.id==="ECS"};
-const repsFor=e=>REPORTS.filter(r=>REP_SCOPE[r.id](e));
+const inScope=(r,e)=>r.scope.lot?e.lot===r.scope.lot:(r.scope.ids||[]).includes(e.parent||e.id);
+const repsFor=e=>REPORTS.filter(r=>inScope(r,e));
 const days=d=>Math.round((new Date(d)-TODAY)/864e5);
 const repStatus=r=>{const n=days(r.next);return n<0?["crit","En retard"]:n<=30?["warn","À planifier"]:["ok","À jour"]};
 const fdate=d=>d?d.split("-").reverse().join("/"):"—";
 
 // ---------- Registres de maintenance (intervenants fictifs) ----------
-const MAINT={
- "TGBT":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-20","Correctif","Repérage gravé des départs Q1 à Q6 en cours (OBS-2026-02)."],["2026-03-02","Préventif","Resserrage des connexions, nettoyage, essai de l'interrupteur général."],["2025-03-04","Préventif","Resserrage, thermographie : RAS."]]},
- "TD-RDC":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-20","Correctif","Pose de deux obturateurs (OBS-2026-04)."],["2026-03-02","Préventif","Essai des différentiels : rangée 2 sans déclenchement, remplacement commandé."]]},
- "TD-R1":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-05-12","Correctif","Unifilaire reconstitué, QR code posé en porte (OBS-2026-05)."],["2026-03-02","Préventif","Thermographie : point chaud au départ D4, intervention à planifier."]]},
- "TD-CUISINE":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Resserrage, contrôle IP55 des presse-étoupes."]]},
- "TD-CHAUFF":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Essai de l'arrêt d'urgence extérieur : fonctionne."]]},
- "TD-CTA":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Contrôle de l'étanchéité du coffret extérieur."]]},
- "ECL-RDC":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Contrôle des détecteurs de présence et de la gradation."]]},
- "ECL-R1":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Remplacement de 6 tubes T8. Passage LED à chiffrer."]]},
- "BAES":{per:"Test d'autonomie annuel · test fonctionnel mensuel (SATI)",by:"Électricien titulaire (fictif)",next:"2026-11-15",log:[["2026-10-15","Préventif","Test fonctionnel SATI : RAS."],["2026-03-20","Correctif","Remplacement de 2 blocs défaillants (OBS-2026-10 et 15)."]]},
- "CDC-RDC":{per:"Visuelle annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Contrôle visuel, réserve suffisante."]]},
- "CDC-R1":{per:"Visuelle annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Câble neuf tiré pour la salle informatique."]]},
- "SSI":{per:"Annuelle (MS 58)",by:"Mainteneur SSI (fictif)",next:"2027-09-15",log:[["2026-09-15","Préventif","Entretien annuel : essais ECS, CMSI, DAS et diffuseurs conformes."],["2025-09-23","Contrôle","Vérification triennale par l'organisme agréé (VP-SSI-2025-0187)."],["2024-09-12","Correctif","Remplacement des batteries 2 × 12 V 17 Ah."]]},
- "DET":{per:"Annuelle (MS 58)",by:"Mainteneur SSI (fictif)",next:"2027-09-15",log:[["2026-09-15","Préventif","Essai de tous les détecteurs : conformes."],["2025-10-02","Correctif","Nettoyage du détecteur de la BCD (OBS-2025-32)."]]},
- "DM":{per:"Annuelle (MS 58)",by:"Mainteneur SSI (fictif)",next:"2027-09-15",log:[["2026-09-15","Préventif","Essai des 5 déclencheurs : conformes."],["2025-10-02","Correctif","Membrane du DM du hall remplacée, capot posé (OBS-2025-31)."]]},
- "DS":{per:"Annuelle (MS 58)",by:"Mainteneur SSI (fictif)",next:"2027-09-15",log:[["2026-09-15","Préventif","Essai d'audibilité dans tous les locaux."]]},
- "PCF":{per:"Annuelle (MS 58) · contrôle visuel mensuel",by:"Mainteneur SSI (fictif)",next:"2026-11-05",log:[["2026-10-05","Préventif","Contrôle visuel : fermeture complète, ferme-portes réglés."],["2026-09-15","Préventif","Essai de fermeture sur alarme : conforme."]]},
- "EXT":{per:"Annuelle (MS 38)",by:"Société de vérification des extincteurs (fictive)",next:"2027-01-20",log:[["2026-01-20","Contrôle","Vérification des 10 appareils : conformes, étiquettes à jour."]]},
- "BAIE-VDI":{per:"Annuelle",by:"Intégrateur réseau (fictif)",next:"2027-02-10",log:[["2026-02-10","Préventif","Mises à jour des commutateurs, test de l'onduleur (autonomie 17 min)."]]},
- "WIFI":{per:"Annuelle",by:"Intégrateur réseau (fictif)",next:"2027-02-10",log:[["2026-02-10","Préventif","Mise à jour des bornes, relevé de couverture."]]},
- "PORTIER":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-03-02","Préventif","Essai platine, moniteur et ventouse : RAS."]]},
- "BADGE":{per:"Annuelle",by:"Électricien titulaire (fictif)",next:"2027-03-01",log:[["2026-09-01","Exploitation","Mise à jour des badges de rentrée (12 badges désactivés)."]]},
- "PPMS":{per:"Essai trimestriel · exercice annuel",by:"Direction de l'école",next:"2027-01-06",log:[["2026-10-06","Exercice","Exercice PPMS attentat-intrusion : alarme audible partout."]]},
- "CH-1":{per:"Annuelle (décret n° 2009-649)",by:"Mainteneur CVC (fictif)",next:"2027-09-02",log:[["2026-09-02","Préventif","Entretien annuel, analyse de combustion, attestation remise."],["2026-03-15","Correctif","Stockage déplacé devant la trappe du conduit (OBS-2026-11)."]]},
- "CH-2":{per:"Annuelle (décret n° 2009-649)",by:"Mainteneur CVC (fictif)",next:"2027-09-02",log:[["2026-09-02","Préventif","Entretien annuel, analyse de combustion, attestation remise."]]},
- "RES-CH":{per:"Annuelle",by:"Mainteneur CVC (fictif)",next:"2027-09-02",log:[["2026-09-02","Préventif","Pression réseau 1,6 bar, purge, contrôle des circulateurs."]]},
- "RAD":{per:"Annuelle",by:"Mainteneur CVC (fictif)",next:"2027-09-02",log:[["2026-09-02","Préventif","Purge des radiateurs, contrôle des robinets thermostatiques."]]},
- "CTA":{per:"Filtres semestriels · entretien annuel",by:"Mainteneur CVC (fictif)",next:"2026-11-10",log:[["2026-10-20","Correctif","Filtres de soufflage commandés (OBS-2026-12)."],["2026-03-10","Préventif","Changement des filtres, contrôle de la courroie et du rotor."]]},
- "GAINES":{per:"Annuelle",by:"Mainteneur CVC (fictif)",next:"2027-03-10",log:[["2026-03-10","Préventif","Contrôle visuel des clapets coupe-feu."]]},
- "EXT-CUIS":{per:"Nettoyage annuel du conduit et de la hotte",by:"Mainteneur CVC (fictif)",next:"2027-07-15",log:[["2026-07-15","Préventif","Dégraissage de la hotte et du conduit, certificat de ramonage remis."]]},
- "DET-GAZ":{per:"Étalonnage annuel",by:"Mainteneur CVC (fictif)",next:"2026-10-08",log:[["2025-10-08","Préventif","Étalonnage de la tête, essai de coupure de l'électrovanne."]]},
- "CPT-EAU":{per:"Relevé mensuel",by:"Exploitant",next:"2026-11-01",log:[["2026-10-01","Relevé","Index 14 382 m³ · pas de dérive de consommation."]]},
- "DISC":{per:"Annuelle",by:"Vérificateur agréé de disconnecteurs (fictif)",next:"2027-04-14",log:[["2026-04-14","Contrôle","Contrôle annuel conforme, rapport transmis au distributeur d'eau."]]},
- "ECS":{per:"Relevé mensuel des températures",by:"Exploitant",next:"2026-11-01",log:[["2026-10-01","Relevé","Départ 61 °C, retour 53 °C."],["2026-06-12","Correctif","Équilibrage de la boucle (OBS-2026-21)."],["2025-08-20","Correctif","Remplacement du groupe de sécurité."]]},
- "RES-EAU":{per:"Annuelle",by:"Plombier (fictif)",next:"2027-06-30",log:[["2026-06-30","Préventif","Manœuvre des vannes de sectionnement."]]},
- "SAN-RDC":{per:"À la demande",by:"Plombier (fictif)",next:"",log:[["2026-10-21","Signalement","Fuite de la chasse d'eau du WC n° 3 signalée par l'agent d'entretien."]]},
- "SAN-R1":{per:"À la demande",by:"Plombier (fictif)",next:"",log:[]},
- "BAG":{per:"Vidange semestrielle",by:"Entreprise de vidange (fictive)",next:"2026-12-30",log:[["2026-06-30","Préventif","Vidange et curage, bordereau de suivi des déchets conservé."]]}
-};
+const MAINT=SITE.maint;
 const TECH={ // compléments des fiches techniques
  IfcElectricDistributionBoard:{"Norme de construction":"NF EN 61439-1 et -2","Durée de vie indicative":"25 à 30 ans","Pièces sensibles":"Différentiels, bornes de raccordement"},
  IfcLightFixture:{"Norme":"NF EN 60598","Durée de vie indicative":"50 000 h (LED) · 15 000 h (T8)"},
@@ -584,7 +346,7 @@ const TECH={ // compléments des fiches techniques
 };
 
 // ---------- Relevé sur site (ajouts, corrections et signalements enregistrés dans ce navigateur) ----------
-const RKEY="registre-vivant-releve-v1";
+const RKEY="registre-vivant-releve-v1"+SK;
 let releve={added:[],edits:{},obs:[]};
 try{const r=JSON.parse(localStorage.getItem(RKEY)||"null");if(r&&typeof r==="object")releve={added:Array.isArray(r.added)?r.added:[],edits:r.edits&&typeof r.edits==="object"?r.edits:{},obs:Array.isArray(r.obs)?r.obs:[]}}catch(e){}
 const saveReleve=()=>{try{localStorage.setItem(RKEY,JSON.stringify(releve));return true}catch(e){return false}};
@@ -609,19 +371,19 @@ const members=e=>e.kids?e.kids.map(k=>byId[k]):[e];
 const allParts=e=>members(e).flatMap(m=>m.parts);
 const obsOf=e=>members(e).flatMap(m=>m.obs);
 // photos (enregistrées dans ce navigateur pour la démo)
-const PHKEY="jumeau-tilleuls-photos-v1";
+const PHKEY="jumeau-tilleuls-photos-v1"+SK;
 let photos={}; try{photos=JSON.parse(localStorage.getItem(PHKEY)||"{}")||{}}catch(e){photos={}}
 
 releve.obs.forEach(o=>{const e=o&&byId[o.eq];if(e&&typeof o.ref==="string"&&typeof o.t==="string"&&!e.obs.some(x=>x.ref===o.ref))e.obs.push({ref:o.ref,g:o.g==="crit"?"crit":"warn",t:o.t,a:String(o.a||"À définir"),s:"open",rap:""})});
 // ---------- État ----------
-const KEY="jumeau-tilleuls-v1";
+const KEY="jumeau-tilleuls-v1"+SK;
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){saved={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
 EQ.forEach(e=>e.obs.forEach(o=>{o.eq=e.id;if(saved[o.ref])o.s=saved[o.ref];
-  if(o.rap===undefined)o.rap=o.ref==="OBS-2026-11"?"GAZ-2026":o.ref==="OBS-2026-13"?"SSI-2025":o.ref==="OBS-2026-12"?"":(e.lot==="ELEC"?"ELEC-2026":"")}));
+  if(!o.rap||!repById[o.rap])o.rap=""}));
 const ALLOBS=()=>EQ.flatMap(e=>e.obs);
-const state={lots:Object.fromEntries(Object.keys(LOTS).map(k=>[k,true])),regRap:"",levels:{RDC:true,R1:true,TT:true},sel:null,room:null,tab:"fiche",xray:true,regFilter:"open",labels:true,placing:null,rvReset:false,rvDel:null};
+const state={lots:Object.fromEntries(Object.keys(LOTS).map(k=>[k,true])),regRap:"",levels:Object.fromEntries(LEVELS.map(l=>[l.id,true])),sel:null,room:null,tab:"fiche",xray:true,regFilter:"open",labels:true,placing:null,rvReset:false,rvDel:null};
 
 // ---------- Couleurs ----------
 const css=(v)=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||"#888";
@@ -635,14 +397,14 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,0.1,500);
 const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=true; controls.dampingFactor=.08; controls.maxPolarAngle=Math.PI*0.495;
-const C0={pos:new THREE.Vector3(-20,36,54),target:new THREE.Vector3(20,3,8)};
+const C0={pos:new THREE.Vector3(SW/2-40*SCL,3+33*SCL,SD/2+46*SCL),target:new THREE.Vector3(SW/2,3,SD/2)};
 camera.position.copy(C0.pos); controls.target.copy(C0.target);
 scene.add(new THREE.HemisphereLight(0xffffff,0x667766,0.85));
 const sun=new THREE.DirectionalLight(0xffffff,0.65); sun.position.set(-20,40,30); scene.add(sun);
 
 // plan → three : (x, y_plan, z) -> (x, z, y_plan)
 function box(b,mat){const [x0,y0,z0,x1,y1,z1]=b;const g=new THREE.BoxGeometry(Math.abs(x1-x0)||.02,Math.abs(z1-z0)||.02,Math.abs(y1-y0)||.02);const m=new THREE.Mesh(g,mat);m.position.set((x0+x1)/2,(z0+z1)/2,(y0+y1)/2);return m}
-const pickables=[]; const archi={RDC:[],R1:[],TT:[]};
+const pickables=[]; const archi=Object.fromEntries(LEVELS.map(l=>[l.id,[]]));
 const matCache={};
 function eqMat(lot){return new THREE.MeshStandardMaterial({color:col(LOTS[lot].color),roughness:.55,metalness:.1,emissive:0x000000})}
 // architecture
@@ -650,7 +412,7 @@ const slabMat=new THREE.MeshStandardMaterial({color:col("--archi"),transparent:t
 const wallMat=new THREE.MeshStandardMaterial({color:col("--archi"),transparent:true,opacity:.14,roughness:1,depthWrite:false,side:THREE.DoubleSide});
 const edgeMat=new THREE.LineBasicMaterial({color:col("--archi"),transparent:true,opacity:.55});
 LEVELS.forEach(L=>{
-  const s=box([0,0,L.z-0.2,40,16,L.z],slabMat); s.userData.archi=true; scene.add(s); archi[L.id].push(s);
+  const s=box([0,0,L.z-0.2,SW,SD,L.z],slabMat); s.userData.archi=true; scene.add(s); archi[L.id].push(s);
 });
 const roomArchi=ROOMS.map(()=>[]), roomFloors=[];
 ROOMS.forEach(([lv,name,x0,y0,x1,y1],ri)=>{
@@ -693,7 +455,7 @@ EQ.forEach(e=>{
   scene.add(g); groups[e.id]=g;
 });
 function levelOf(e){return e.level}
-function partLevel(p){const z=p.b[2];return z>=2*H-0.01?"TT":z>=H-0.01?"R1":"RDC"}
+function partLevel(p){const z=p.b[2];let r=LEVELS[0].id;LEVELS.forEach(L=>{if(z>=L.z-0.01)r=L.id});return r}
 
 // isolement d'un local : équipements dont la position tombe dans le local
 function inRoom(e,p,i){const [lv,name,x0,y0,x1,y1]=ROOMS[i];if(e.kids||partLevel(p)!==lv)return false;
@@ -770,7 +532,7 @@ function renderKpis(){
 }
 function renderChips(){
   $("#lots").innerHTML=Object.entries(LOTS).map(([k,l])=>`<button class="chip" type="button" data-lot="${k}" aria-pressed="${state.lots[k]}"><i class="dot" style="background:var(${l.color})"></i>${l.name}</button>`).join("");
-  $("#levels").innerHTML=LEVELS.map(L=>`<button class="chip" type="button" data-lv="${L.id}" aria-pressed="${state.levels[L.id]}">${L.id==="R1"?"R+1":L.id==="TT"?"Toiture":"RDC"}</button>`).join("");
+  $("#levels").innerHTML=LEVELS.map(L=>`<button class="chip" type="button" data-lv="${L.id}" aria-pressed="${state.levels[L.id]}">${esc(L.short)}</button>`).join("");
 }
 function renderTree(){
   const html=LEVELS.map(L=>{
@@ -781,7 +543,7 @@ function renderTree(){
         if(!e.kids)return `<li>${btn(e,k)}</li>`;
         const ks=members(e); const op=ks.some(q=>q.id===state.sel);
         return `<li>${btn(e,k)}<details class="kids" ${op?"open":""}><summary>${ks.length} objets unitaires</summary><ul>${ks.map(q=>`<li>${btn(q,k)}</li>`).join("")}</ul></details></li>`}).join("")}</ul></details>`}).join("");
-    return `<details open><summary>${L.name}</summary>${lots}</details>`}).join("");
+    return `<details open><summary>${esc(L.name)}</summary>${lots}</details>`}).join("");
   $("#tree").innerHTML=html;
 }
 function setTab(t){state.tab=t;if(t!=="releve"){state.rvReset=false;state.rvDel=null}renderPane()}
@@ -822,7 +584,7 @@ function sldSvg(e,hl){hl=hl||[];
     if(l2)s+=`<text x="${x}" y="${by+147}" fill="${fg}" text-anchor="middle">${esc(l2)}</text>`;
     if(byId[lbl]) s+=`<text x="${x}" y="${by+162}" fill="${ac}" text-anchor="middle">→ voir</text>`;
   });
-  s+=`<text x="${bx}" y="${h-10}" fill="${mu}">Reconstitué d'après photos de l'armoire · rév. A · 2026-05</text>`;
+  s+=`<text x="${bx}" y="${h-10}" fill="${mu}">${esc(SITE.sldNote||"Unifilaire reconstitué d'après relevé")}</text>`;
   return s+"</svg>";
 }
 
@@ -876,7 +638,7 @@ function stockKey(e){
 const stockOf=e=>STOCK[stockKey(e)]||null;
 
 // ---------- Maintenance ----------
-const MKEY="jumeau-tilleuls-maint-v1";
+const MKEY="jumeau-tilleuls-maint-v1"+SK;
 let mAdd={}; try{mAdd=JSON.parse(localStorage.getItem(MKEY)||"{}")||{}}catch(e){mAdd={}}
 const mOf=e=>MAINT[e.id]||(e.parent&&MAINT[e.parent])||null;
 const mLog=e=>{const m=mOf(e);const own=(mAdd[e.id]||[]);return own.concat(m?m.log:[]).sort((a,b)=>a[0]<b[0]?1:-1)};
@@ -888,19 +650,19 @@ function openDoc(title,html){
   let d=$("#docview");
   if(!d){d=document.createElement("div");d.id="docview";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");document.body.appendChild(d);
     d.addEventListener("click",ev=>{if(ev.target===d||ev.target.closest("[data-docclose]"))closeDoc();if(ev.target.closest("[data-docprint]"))window.print()});}
-  d.innerHTML=`<div class="dv-box"><div class="dv-bar"><b>${esc(title)}</b><span class="dv-act"><button type="button" data-docprint="1">Imprimer / PDF</button><button type="button" data-docclose="1" aria-label="Fermer">Fermer</button></span></div><article class="dv-doc">${html}<p class="dv-demo">Document de démonstration Registre Vivant · NT Ingénierie · site, intervenants et organismes fictifs.</p></article></div>`;
+  d.innerHTML=`<div class="dv-box"><div class="dv-bar"><b>${esc(title)}</b><span class="dv-act"><button type="button" data-docprint="1">Imprimer / PDF</button><button type="button" data-docclose="1" aria-label="Fermer">Fermer</button></span></div><article class="dv-doc">${html}<p class="dv-demo">${SITE.demo?"Document de démonstration Registre Vivant · NT Ingénierie · site, intervenants et organismes fictifs.":"Registre Vivant · NT Ingénierie"}</p></article></div>`;
   d.hidden=false;document.body.classList.add("dv-open");d.querySelector("[data-docclose]").focus();
 }
 function closeDoc(){const d=$("#docview");if(d){d.hidden=true;document.body.classList.remove("dv-open")}}
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("#docview")&&!$("#docview").hidden){ev.stopImmediatePropagation();closeDoc()}},true);
-const SITE=`<div class="dv-site"><b>Groupe scolaire Les Tilleuls</b> (site fictif) · 12 rue des Tilleuls, 00000 Démoville · ERP type R, 3<sup>e</sup> catégorie · exploitant : commune de Démoville (fictive)</div>`;
+const SITE_HTML=`<div class="dv-site"><b>${esc(SITE.name)}</b>${SITE.demo?" (site fictif)":""}${SITE.address?" · "+esc(SITE.address):""}${SITE.category?" · "+esc(SITE.category):""}${SITE.operator?" · exploitant : "+esc(SITE.operator):""}</div>`;
 const tbl=(head,rows)=>`<div class="dv-tw"><table class="dv-t"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
 function docFiche(e){
   const m=mOf(e); const st=stockOf(e); const ph=photos[e.id];
   const tech=Object.fromEntries(Object.entries(TECH[e.lot+":"+e.ifc]||TECH[e.ifc]||{}).filter(([k])=>!(k in e.props)));
   const img=ph?`<img src="${ph.d}" alt="">`:st?`<img src="${st.src}" alt="" referrerpolicy="no-referrer" onerror="this.closest('figure').hidden=true"><span class="dv-cap">Photo d'illustration : ${esc(st.author)} · ${esc(st.lic)} · Wikimedia Commons</span>`:"";
-  return `<header class="dv-h"><div><span class="dv-k">Fiche équipement · ${esc(LOTS[e.lot].name)}</span><h1>${esc(e.rep)} · ${esc(e.name)}</h1></div><div class="dv-ref">Réf. RV-TIL-${esc(e.rep)}<br>Mise à jour : ${fdate("2026-10-29")}</div></header>${SITE}
+  return `<header class="dv-h"><div><span class="dv-k">Fiche équipement · ${esc(LOTS[e.lot].name)}</span><h1>${esc(e.rep)} · ${esc(e.name)}</h1></div><div class="dv-ref">Réf. RV-${esc(SITE.ref)}-${esc(e.rep)}<br>Mise à jour : ${fdate(TODAY_ISO)}</div></header>${SITE_HTML}
   <div class="dv-cols"><section><h2>Identification</h2>${tbl(["Champ","Valeur"],[["Repère",esc(e.rep)],["Localisation",esc(LEVELS.find(l=>l.id===e.level).name+" · "+e.room)],["Lot",esc(LOTS[e.lot].name)],["Classe IFC",esc(e.ifc)],["GlobalId IFC",`<code>${esc(e.guid)}</code>`]].concat(e.parent?[["Ensemble",esc(byId[e.parent].rep+" · "+byId[e.parent].name)]]:[]))}</section>${img?`<figure class="dv-fig">${img}</figure>`:""}</div>
   <h2>Caractéristiques techniques</h2>${tbl(["Caractéristique","Valeur"],Object.entries(e.props).concat(Object.entries(tech)).map(([k,v])=>[esc(k),esc(v)]))}
   ${e.circuits?`<h2>Départs</h2>${tbl(["Repère","Appareil","Calibre","Courbe","Câble","Destination"],e.circuits.map(c=>c.map(esc)))}`:""}
@@ -910,25 +672,24 @@ function docFiche(e){
 }
 function docRapport(r){
   const ol=ALLOBS().filter(o=>o.rap===r.id); const [sc,sl]=repStatus(r);
-  const scope=EQ.filter(e=>!e.parent&&REP_SCOPE[r.id](e));
-  return `<header class="dv-h"><div><span class="dv-k">${esc(r.org)}</span><h1>${esc(r.t)}</h1></div><div class="dv-ref">Rapport n° ${esc(r.num)}<br>Intervention du ${fdate(r.date)}</div></header>${SITE}
+  const scope=EQ.filter(e=>!e.parent&&inScope(r,e));
+  return `<header class="dv-h"><div><span class="dv-k">${esc(r.org)}</span><h1>${esc(r.t)}</h1></div><div class="dv-ref">Rapport n° ${esc(r.num)}<br>Intervention du ${fdate(r.date)}</div></header>${SITE_HTML}
   <h2>Cadre de l'intervention</h2>${tbl(["Rubrique","Contenu"],[["Référence réglementaire",esc(r.ref)],["Périodicité",esc(r.per)],["Date de l'intervention",fdate(r.date)],["Prochaine échéance",fdate(r.next)+` <span class="dv-s ${sc}">${sl}</span>`],["Intervenant",esc(r.org)],["Accompagnement","Agent technique de l'exploitant"]])}
   <h2>Périmètre vérifié</h2>${tbl(["Repère","Équipement","Localisation"],scope.map(e=>[esc(e.rep),esc(e.name),esc(e.room)]))}
   ${r.mes&&r.mes.length?`<h2>Mesures et essais</h2>${tbl(["Point vérifié","Résultat"],r.mes.map(m=>m.map(esc)))}`:""}
   <h2>Observations (${ol.length})</h2>${ol.length?tbl(["Réf.","Équipement","Observation","Gravité","Action préconisée","Suivi"],ol.map(o=>[o.ref,esc(byId[o.eq].rep+" · "+byId[o.eq].room),esc(o.t),o.g==="crit"?"<b>Prioritaire</b>":"À traiter",esc(o.a),{open:"À lever",prog:"En cours",done:"Levée"}[o.s]])):"<p>Aucune observation : installation conforme au jour de l'intervention.</p>"}
   <h2>Conclusion</h2><p>${ol.some(o=>o.g==="crit")?"Des observations prioritaires ont été formulées : elles doivent être levées sans délai et la levée consignée au registre de sécurité.":ol.length?"Installation en état satisfaisant, sous réserve de la levée des observations ci-dessus.":"Installation conforme au jour de l'intervention."}</p>
-  <p class="dv-sig">Le vérificateur (fictif) · signature électronique</p>`;
+  <p class="dv-sig">Le vérificateur${SITE.demo?" (fictif)":""} · signature électronique</p>`;
 }
 function docRegistre(){
   const rows=REPORTS.map(r=>{const [sc,sl]=repStatus(r);return [esc(r.t),esc(r.ref),esc(r.per),fdate(r.date),fdate(r.next),`<span class="dv-s ${sc}">${sl}</span>`]});
-  return `<header class="dv-h"><div><span class="dv-k">Registre de sécurité · art. R. 143-44 du CCH</span><h1>Vérifications et contrôles réglementaires</h1></div><div class="dv-ref">Édité le ${fdate("2026-10-29")}</div></header>${SITE}
+  return `<header class="dv-h"><div><span class="dv-k">Registre de sécurité · art. R. 143-44 du CCH</span><h1>Vérifications et contrôles réglementaires</h1></div><div class="dv-ref">Édité le ${fdate(TODAY_ISO)}</div></header>${SITE_HTML}
   ${tbl(["Installation","Référence","Périodicité","Dernière","Prochaine","Statut"],rows)}
   <h2>Observations non levées</h2>${tbl(["Réf.","Équipement","Observation","Rapport"],ALLOBS().filter(o=>o.s!=="done").map(o=>[o.ref,esc(byId[o.eq].rep),esc(o.t),o.rap?esc(repById[o.rap].num):"Signalement interne"]))}`;
 }
 
 // ---------- Onglets adaptés à chaque type d'équipement ----------
-const POWER={"BAIE-VDI":"TD-R1 / D4","ECS":"TD-CUISINE / C2","CH-1":"TD-CHAUFF / H3","CH-2":"TD-CHAUFF / H4","RES-CH":"TD-CHAUFF / H1, H2",
- "CTA":"TD-CTA / V1, V2, V3","SSI":"TGBT / Q6","PORTIER":"TD-RDC / D5","PPMS":"TD-RDC / D5","DET-GAZ":"TD-CHAUFF / H5","BADGE":"TD-CUISINE / C4"};
+const POWER=SITE.power;
 function boardOf(tok){tok=String(tok||"").trim();return EQ.find(q=>q.circuits&&(q.id===tok||q.rep===tok))||null}
 function feedOf(e){
   const f=e.props["Circuit"]||e.props["Circuits"]||POWER[e.id]||(e.parent&&POWER[e.parent])||e.props["Alimentation"]||"";
@@ -939,22 +700,13 @@ function feedOf(e){
 }
 // Relevés périodiques (exploitation)
 const MOIS=["nov.","déc.","janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct."];
-const READ={
- "TGBT":{t:"Puissance maximale atteinte par mois",u:"kVA",lim:[144,"Puissance souscrite 144 kVA"],s:[["Puissance atteinte",[118,131,137,126,109,84,71,62,38,29,74,96]]],src:"Courbe de charge du distributeur (télérelève)"},
- "ECS":{t:"Températures de l'eau chaude sanitaire",u:"°C",lim:[50,"Seuil bas boucle 50 °C"],s:[["Départ production",[61,60,61,62,60,61,61,60,60,61,61,61]],["Retour de boucle",[52,51,50,49,48,48,53,53,52,53,53,53]]],src:"Relevé mensuel de l'exploitant"},
- "CPT-EAU":{t:"Consommation d'eau mensuelle",u:"m³",s:[["Consommation",[118,96,121,117,124,98,119,92,14,11,108,121]]],src:"Index du compteur général relevé le 1er du mois"},
- "CH-1":{t:"Analyse de combustion annuelle",tab:[["2024-09-04","24 ppm","104 %"],["2025-09-03","21 ppm","106 %"],["2026-09-02","18 ppm","108 %"]],th:["Date","CO","Rendement PCI"],src:"Attestations d'entretien annuel"},
- "CH-2":{t:"Analyse de combustion annuelle",tab:[["2024-09-04","27 ppm","103 %"],["2025-09-03","25 ppm","104 %"],["2026-09-02","22 ppm","105 %"]],th:["Date","CO","Rendement PCI"],src:"Attestations d'entretien annuel"},
- "CTA":{t:"Perte de charge des filtres de soufflage",u:"Pa",lim:[250,"Remplacement à 250 Pa"],s:[["Filtre ePM1",[118,126,139,152,96,108,121,140,151,168,214,262]]],src:"Pressostat différentiel, relevé mensuel"},
- "EXT":{t:"État du parc d'extincteurs",tab:[["Eau pulvérisée 6 L","6","2021","2031"],["CO₂ 2 kg","3","2018","2028"],["Poudre ABC 9 kg","1","2021","2031"]],th:["Type","Nombre","Fabrication","Révision 10 ans"],src:"Vérification annuelle du 20/01/2026"},
- "BAES":{t:"Tests automatiques SATI",tab:[["2026-10-15","Fonctionnel","20/20 OK"],["2026-09-15","Autonomie 1 h","20/20 OK"],["2026-03-15","Autonomie 1 h","18/20 · 2 défauts R+1"]],th:["Date","Test","Résultat"],src:"Bus SATI"}
-};
+const READ=SITE.read;
 const readOf=e=>READ[e.id]||(e.parent&&READ[e.parent])||null;
 function tabsFor(e){
   if(!e)return [["fiche",state.room!=null?"Local":"Accueil"],["reg","Registre"],["ctrl","Contrôles"],["releve","Relevé"]];
   const t=[["fiche","Fiche"],["photo","Photo"]];
   if(e.circuits)t.push(["sld","Unifilaire"]); else if(feedOf(e))t.push(["sld","Alimentation"]);
-  if(["SSI","DET","DM","DS","PCF"].includes(e.parent||e.id))t.push(["ssi","Synoptique SSI"]);
+  if(SITE.ssi&&SITE.ssi.ids.includes(e.parent||e.id))t.push(["ssi","Synoptique SSI"]);
   if(readOf(e))t.push(["rel","Relevés"]);
   if(mOf(e))t.push(["maint","Maintenance"]);
   t.push(["verif","Observations"]);
@@ -982,16 +734,16 @@ function lineChart(R){
   return s+`<div class="note">${R.s.map(([n],j)=>`<span style="color:${cols[j]}">━</span> ${esc(n)}`).join(" · ")} · 12 derniers mois</div>`;
 }
 function ssiHtml(e){
-  const kids=id=>members(byId[id]);
+  const kids=id=>byId[id]?members(byId[id]):[];
   const zd={};kids("DET").concat(kids("DM")).forEach(q=>{const z=q.props["Zone"];(zd[z]=zd[z]||{det:0,dm:0,loc:new Set(),ids:[]});q.id.startsWith("DM")?zd[z].dm++:zd[z].det++;zd[z].loc.add(q.room);zd[z].ids.push(q.id)});
   const za={};kids("DS").forEach(q=>{const z=q.props["Zone d'alarme"];(za[z]=za[z]||[]).push(q)});
   const mine=new Set(members(e).map(q=>q.id));
-  const das=[["PCF","Porte coupe-feu R+1 (ventouses)","Fermeture"],["GAINES","Clapets coupe-feu CF-01 à CF-04","Fermeture"],["CTA","Centrale de traitement d'air","Arrêt"],["PORTIER","Ventouse de l'entrée","Déverrouillage"],["BADGE","Porte de livraison de la cuisine","Déverrouillage"]];
-  return `<p class="note">Système de sécurité incendie de catégorie A · ECS adressable + CMSI · ${Object.keys(zd).length} zones de détection, ${Object.keys(za).length} zones d'alarme.</p>
+  const das=SITE.ssi.das;
+  return `<p class="note">${esc(SITE.ssi.note||"Système de sécurité incendie")} · ${Object.keys(zd).length} zones de détection, ${Object.keys(za).length} zones d'alarme.</p>
   <h2 class="sub">Zones de détection</h2><table class="mini"><tr><th>Zone</th><th>Locaux</th><th>DAD</th><th>DM</th></tr>${Object.keys(zd).sort().map(z=>`<tr class="${zd[z].ids.some(i=>mine.has(i))?"hl":""}"><td>${z}</td><td>${esc([...zd[z].loc].join(", "))}</td><td>${zd[z].det}</td><td>${zd[z].dm}</td></tr>`).join("")}</table>
   <h2 class="sub">Zones d'alarme</h2><table class="mini"><tr><th>Zone</th><th>Diffuseurs</th></tr>${Object.keys(za).sort().map(z=>`<tr class="${za[z].some(q=>mine.has(q.id))?"hl":""}"><td>${z}</td><td>${za[z].map(q=>esc(q.rep+" · "+q.room)).join("<br>")}</td></tr>`).join("")}</table>
   <h2 class="sub">Dispositifs actionnés de sécurité (DAS)</h2><ul class="dasl">${das.map(([id,n,a])=>`<li class="${mine.has(id)?"hl":""}"><button class="chip" type="button" data-eq="${id}">${esc(byId[id].rep)}</button> ${esc(n)} · <b>${a}</b> sur alarme</li>`).join("")}</ul>
-  <div class="rel"><button class="chip" type="button" data-eq="SSI">CMSI · centralisateur</button></div>`;
+  ${SITE.ssi.cmsi?`<div class="rel"><button class="chip" type="button" data-eq="${SITE.ssi.cmsi}">CMSI · centralisateur</button></div>`:""}`;
 }
 
 function ctlCard(r,e){const [sc,sl]=repStatus(r);
@@ -1005,7 +757,7 @@ function renderPane(){
   const p=$("#pane"); const e=state.sel?byId[state.sel]:null; const t=state.tab;
   if(t==="releve"){p.innerHTML=relevePane(e);return}
   if(t==="ctrl"&&!e){
-    p.innerHTML=`<div class="eq-head"><span class="lot">Registre de sécurité · tous lots</span><h3>Contrôles réglementaires</h3><span class="loc">Échéancier au ${fdate("2026-10-29")} · organismes et intervenants fictifs</span></div>
+    p.innerHTML=`<div class="eq-head"><span class="lot">Registre de sécurité · tous lots</span><h3>Contrôles réglementaires</h3><span class="loc">Échéancier au ${fdate(TODAY_ISO)}${SITE.demo?" · organismes et intervenants fictifs":""}</span></div>
       <div class="rel"><button class="chip" type="button" data-docreg="1">Éditer le registre de sécurité</button></div>
       ${REPORTS.slice().sort((a,b)=>a.next<b.next?-1:1).map(r=>ctlCard(r)).join("")}`;
     return;
@@ -1031,7 +783,7 @@ function renderPane(){
   if(!e){
     p.innerHTML=`<div class="empty"><div class="eq-head"><span class="lot">Aucun équipement sélectionné</span><h3>Choisissez un équipement</h3></div>
       <p>Cliquez sur un objet de la maquette ou de l'arborescence : sa fiche, son unifilaire, ses observations et son QR code s'affichent ici.</p>
-      <p>Pour commencer : <button class="chip" type="button" data-eq="TD-R1">TD-R1 · tableau R+1</button> <button class="chip" type="button" data-eq="CTA">CTA-01 · centrale d'air</button></p>
+      ${SITE.welcome.length?`<p>Pour commencer : ${SITE.welcome.map(w=>`<button class="chip" type="button" data-eq="${w[0]}">${esc(w[1])}</button>`).join(" ")}</p>`:""}
       <p>L'onglet Registre liste les observations de tous les rapports ; l'onglet Contrôles donne l'échéancier réglementaire et ouvre chaque rapport.</p></div>`;
     return;
   }
@@ -1053,7 +805,7 @@ function renderPane(){
   } else if(t==="sld"){
     if(!e.circuits){const f=feedOf(e);
       if(f&&f.board){p.innerHTML=head+`<dl class="props"><dt>Alimenté par</dt><dd>${esc(f.txt)}</dd></dl><p class="note">Départ surligné sur l'unifilaire du tableau :</p><div class="sld">${sldSvg(f.board,f.circ)}</div><div class="rel"><button class="chip" type="button" data-eq="${f.board.id}">Ouvrir le tableau ${esc(f.board.rep)}</button></div>`;return}
-      if(f&&f.poe){p.innerHTML=head+`<dl class="props"><dt>Alimentation</dt><dd>${esc(f.txt)}</dd></dl><p class="note">Alimenté par le câble réseau (PoE) depuis le commutateur de la baie de brassage.</p><div class="rel"><button class="chip" type="button" data-eq="BAIE-VDI">BAIE-01 · baie de brassage</button></div>`;return}
+      if(f&&f.poe){p.innerHTML=head+`<dl class="props"><dt>Alimentation</dt><dd>${esc(f.txt)}</dd></dl><p class="note">Alimenté par le câble réseau (PoE) depuis le commutateur de la baie de brassage.</p>${byId["BAIE-VDI"]?`<div class="rel"><button class="chip" type="button" data-eq="BAIE-VDI">BAIE-01 · baie de brassage</button></div>`:""}`;return}
       p.innerHTML=head+`<div class="empty">Équipement non alimenté électriquement.</div>`;return}
     p.innerHTML=head+`<div class="sld">${sldSvg(e)}</div><p class="note">Les départs qui alimentent un autre tableau ouvrent ce tableau d'un clic dans l'arborescence.</p>`;
   } else if(t==="ctrl"){
@@ -1067,11 +819,11 @@ function renderPane(){
     const m=mOf(e); const [mc,ml]=mStatus(m); const log=mLog(e);
     p.innerHTML=head+(m?`<dl class="props"><dt>Périodicité</dt><dd>${esc(m.per)}</dd><dt>Intervenant</dt><dd>${esc(m.by)}</dd><dt>Prochaine échéance</dt><dd>${fdate(m.next)} <span class="pill ${mc==="crit"?"open":mc==="warn"?"prog":"done"}">${ml}</span></dd></dl>`:`<div class="empty">Pas de plan de maintenance propre à cet objet.</div>`)+
       `<h2 class="sub">Journal des interventions <span>${log.length}</span></h2>${log.map(r=>`<div class="mrow"><span class="ref">${fdate(r[0])}</span><span class="pill ${r[1]==="Correctif"?"prog":"done"}">${esc(r[1])}</span><p>${esc(r[2])}</p></div>`).join("")||`<div class="empty">Aucune intervention enregistrée.</div>`}
-      <details class="madd"><summary>Consigner une intervention</summary><form id="m-form"><label>Date <input type="date" name="d" value="2026-10-29" required></label><label>Nature <select name="t"><option>Préventif</option><option>Correctif</option><option>Contrôle</option><option>Relevé</option></select></label><label>Compte rendu <textarea name="c" rows="3" required placeholder="Ce qui a été fait, mesures, pièces remplacées"></textarea></label><button type="submit">Enregistrer</button></form><p class="note">Dans cette démo, l'intervention est gardée dans ce navigateur. Sur la plateforme, le technicien la saisit depuis le QR code de l'équipement.</p></details>`;
+      <details class="madd"><summary>Consigner une intervention</summary><form id="m-form"><label>Date <input type="date" name="d" value="${TODAY_ISO}" required></label><label>Nature <select name="t"><option>Préventif</option><option>Correctif</option><option>Contrôle</option><option>Relevé</option></select></label><label>Compte rendu <textarea name="c" rows="3" required placeholder="Ce qui a été fait, mesures, pièces remplacées"></textarea></label><button type="submit">Enregistrer</button></form><p class="note">Dans cette démo, l'intervention est gardée dans ce navigateur. Sur la plateforme, le technicien la saisit depuis le QR code de l'équipement.</p></details>`;
     $("#m-form").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.target);(mAdd[e.id]=mAdd[e.id]||[]).push([f.get("d"),f.get("t"),f.get("c")]);try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(err){}renderPane()});
   } else if(t==="verif"){
     const ol=obsOf(e);
-    p.innerHTML=head+(ol.length?ol.map(o=>obsHtml(o,!!e.kids)).join(""):`<div class="empty">Aucune observation sur cet équipement lors de la vérification du 12/03/2026.</div>`);
+    p.innerHTML=head+(ol.length?ol.map(o=>obsHtml(o,!!e.kids)).join(""):`<div class="empty">Aucune observation sur cet équipement.</div>`);
   } else if(t==="photo"){
     const ph=photos[e.id], st=stockOf(e);
     p.innerHTML=head+`<figure class="photo">${ph?`<img src="${ph.d}" alt="Photo de ${esc(e.rep)} sur site">`:st?`<img src="${st.src}" alt="Photo d'illustration : ${esc(st.alt||e.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${illus(e)}</span>`:illus(e)}
@@ -1085,7 +837,7 @@ function renderPane(){
     const url=ARTIFACT_URL+"#"+e.id;
     p.innerHTML=head+`<div class="qrwrap"><div class="qrcard"><div id="qr"></div><div class="r">${esc(e.rep)}</div><div class="n">${esc(e.name)}</div><div class="n">Scanner pour ouvrir la fiche à jour</div></div>
       <div class="url">${esc(url)}</div><button class="chip" type="button" id="b-copy">Copier le lien</button>
-      <p class="note">Étiquette à coller sur la porte de l'armoire ou sur l'équipement. Le lien ouvre directement cette fiche, sur téléphone comme sur poste fixe.</p></div>`;
+      <p class="note">Étiquette à coller sur la porte de l'armoire ou sur l'équipement. Le lien ouvre directement cette fiche, sur téléphone comme sur poste fixe.</p>${SITE_LOCAL?`<p class="note"><b>Site ouvert depuis un fichier :</b> ce lien ne fonctionne que sur cet appareil, tant que le site n'est pas hébergé.</p>`:""}</div>`;
     try{new QRCode(document.getElementById("qr"),{text:url,width:168,height:168,correctLevel:QRCode.CorrectLevel.M})}catch(err){$("#qr").textContent="QR indisponible"}
     $("#b-copy").addEventListener("click",ev=>{const b=ev.currentTarget;navigator.clipboard.writeText(url).then(()=>{b.textContent="Lien copié"}).catch(()=>{const r=document.createRange();r.selectNodeContents($(".url"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Lien sélectionné"})});
   }
@@ -1098,10 +850,10 @@ function openRoom(i){state.room=i;state.sel=null;if(sec.mode!=="none"){sec.mode=
 function leaveRoomTo(lv){state.room=null;state.sel=null;Object.keys(state.levels).forEach(k=>state.levels[k]=(k===lv));renderChips();
   if(sec.mode==="h"){$("#sec-pos").value="100";applySection()}
   applyVisibility();highlight();renderTree();renderPane();
-  const z=LEVELS.find(l=>l.id===lv).z,pos=new THREE.Vector3(-14,z+34,44),tg=new THREE.Vector3(20,z,8);reduce?(camera.position.copy(pos),controls.target.copy(tg)):flyTo(pos,tg)}
+  const z=LEVELS.find(l=>l.id===lv).z,pos=new THREE.Vector3(SW/2-34*SCL,z+34*SCL,SD/2+36*SCL),tg=new THREE.Vector3(SW/2,z,SD/2);reduce?(camera.position.copy(pos),controls.target.copy(tg)):flyTo(pos,tg)}
 function exitRoom(){const lv=ROOMS[state.room][0];state.room=null;state.sel=null;applyVisibility();highlight();renderTree();renderPane();
   reduce?(camera.position.copy(C0.pos),controls.target.copy(C0.target)):flyTo(C0.pos.clone(),C0.target.clone())}
-function select(id,opt){opt=opt||{};state.sel=id;const e=byId[id];
+function select(id,opt){opt=opt||{};const e=byId[id];if(!e)return;state.sel=id;
   if(state.room!=null&&!members(e).some(m=>m.parts.some(p=>inRoom(m,p,state.room))))state.room=null;
   if(!state.lots[e.lot]){state.lots[e.lot]=true}
   allParts(e).forEach(p=>{state.levels[partLevel(p)]=true});
@@ -1131,8 +883,8 @@ function relevePane(e){
         <button type="submit">Ajouter au relevé</button></form></div>
       ${releve.added.length?`<h2 class="sub">Équipements ajoutés <span>${releve.added.length}</span></h2><div class="kidgrid">${releve.added.filter(a=>byId[a.id]).map(a=>`<button class="chip" type="button" data-eq="${esc(a.id)}">${esc(byId[a.id].rep)}</button>`).join("")}</div>`:""}
       <h2 class="sub">Fichier de relevé</h2>
-      <div class="row rv-row"><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
-      <p class="note" id="rv-msg">Le fichier contient les ajouts, les fiches corrigées, les signalements, l'état des observations et les interventions saisies. Les photos n'y sont pas.</p>${warn}`;
+      <div class="row rv-row"><button class="chip" type="button" data-rv="export">Exporter le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
+      <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations et les interventions saisies. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». Les photos n'y sont pas.</p>${warn}`;
   }
   const head=`<div class="eq-head"><span class="lot"><i class="dot" style="background:var(${LOTS[e.lot].color})"></i>${esc(LOTS[e.lot].name)} · ${esc(e.rep)}</span><h3>${esc(e.name)}</h3><span class="loc">${esc(LEVELS.find(l=>l.id===e.level).name)} · ${esc(e.room)}${e.custom?" · ajouté au relevé":e.edited?" · fiche corrigée au relevé":""}</span></div>`;
   return head+`<div class="madd"><form id="rv-edit">
@@ -1179,15 +931,24 @@ function rvPlaceAt(id,ri,x,y){
   a.level=lv;a.room=room;a.b=[cx-.3,cy-.2,z,cx+.3,cy+.2,z+1.2];saveReleve();rvReload(id);
 }
 function rvExport(){
-  const data={app:"registre-vivant",version:1,site:"Groupe scolaire Les Tilleuls (fictif)",date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd};
+  const data={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
-  a.download="releve-registre-vivant-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  a.download="releve-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function rvExportSite(){
+  const s=JSON.parse(JSON.stringify(SITE));s.format="registre-vivant-site";s.version=1;s.id=SITE_ID;
+  s.eq=EQ.map(e=>{const o={id:e.id,rep:e.rep,name:e.name,lot:e.lot,ifc:e.ifc,level:e.level,room:e.room};if(e.parent)o.parent=e.parent;if(e.kind)o.kind=e.kind;if(e.kids)o.kids=e.kids;
+    o.parts=e.parts.map(q=>({b:q.b}));o.props=e.props;if(e.circuits)o.circuits=e.circuits;if(e.icc)o.icc=e.icc;o.obs=e.obs.map(x=>({ref:x.ref,g:x.g,t:x.t,a:x.a,s:x.s,rap:x.rap||""}));return o});
+  Object.keys(mAdd).forEach(k=>{if(!byId[k]||!Array.isArray(mAdd[k])||!mAdd[k].length)return;const m=s.maint[k]=s.maint[k]||{per:"",by:"",next:"",log:[]};m.log=mAdd[k].concat(m.log||[])});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:"application/json"}));
+  a.download="site-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function rvImport(file){
   const msg=t=>{const m=$("#rv-msg");if(m)m.textContent=t};
   const rd=new FileReader();rd.onerror=()=>msg("Lecture du fichier impossible.");
   rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){msg("Ce fichier n'est pas un relevé Registre Vivant.");return}
     if(!d||d.app!=="registre-vivant"||!d.releve){msg("Ce fichier n'est pas un relevé Registre Vivant.");return}
+    if(d.siteId&&d.siteId!==SITE_ID){msg("Ce relevé concerne un autre site : "+String(d.site||d.siteId).slice(0,80)+".");return}
     const r=d.releve;(Array.isArray(r.added)?r.added:[]).forEach(a=>{if(a&&typeof a.id==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(a.id)&&okBox(a.b)&&!releve.added.some(x=>x.id===a.id))releve.added.push(a)});
     if(r.edits&&typeof r.edits==="object")Object.keys(r.edits).forEach(k=>{if(byId[k])releve.edits[k]=r.edits[k]});
     (Array.isArray(r.obs)?r.obs:[]).forEach(o=>{if(o&&typeof o.ref==="string"&&typeof o.t==="string"&&!releve.obs.some(x=>x.ref===o.ref))releve.obs.push(o)});
@@ -1207,6 +968,7 @@ document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-rv]");if(!b)return;const k=b.dataset.rv;const e=state.sel?byId[state.sel]:null;
   if(k==="new"){state.sel=null;rvPlacing(null);highlight();renderTree();setTab("releve");const p=$("#pane");if(p&&p.scrollIntoView&&window.matchMedia("(max-width:860px)").matches)p.scrollIntoView({block:"start"})}
   else if(k==="export")rvExport();
+  else if(k==="exportsite")rvExportSite();
   else if(k==="reset"){if(!state.rvReset){state.rvReset=true;renderPane();return}releve={added:[],edits:{},obs:[]};saveReleve();rvReload("")}
   else if(k==="noplace")rvPlacing(null);
   else if(!e)return;
@@ -1237,7 +999,8 @@ $("#b-reset").addEventListener("click",()=>{state.sel=null;state.room=null;apply
 
 // ---------- coupe ----------
 const sec={on:false,mode:"none",inv:false,plane:new THREE.Plane(new THREE.Vector3(0,-1,0),0)};
-const SEC_RANGE={h:[0,2*H+2.2,"m (hauteur)"],l:[0,16,"m (profondeur)"],t:[0,40,"m (longueur)"]};
+const TOPL=LEVELS[LEVELS.length-1];
+const SEC_RANGE={h:[0,TOPL.z+(ROOMS.some(r=>r[0]===TOPL.id)?H:2.2),"m (hauteur)"],l:[0,SD,"m (profondeur)"],t:[0,SW,"m (longueur)"]};
 function applySection(){
   const m=sec.mode, inp=$("#sec-pos");
   if(m==="none"){sec.on=false;renderer.clippingPlanes=[];inp.disabled=true;$("#sec-inv").disabled=true;$("#sec-val").textContent="—";applyVisibility();return}
@@ -1252,8 +1015,9 @@ function applySection(){
 $("#sec-mode").addEventListener("change",ev=>{sec.mode=ev.target.value;if(sec.mode==="none"){Object.keys(state.levels).forEach(k=>state.levels[k]=true);renderChips()}sec.inv=false;$("#sec-pos").value=sec.mode==="h"?30:50;applySection()});
 $("#sec-pos").addEventListener("input",applySection);
 $("#sec-inv").addEventListener("click",()=>{sec.inv=!sec.inv;applySection()});
+LEVELS.filter(L=>ROOMS.some(r=>r[0]===L.id)).forEach(L=>{const b=document.createElement("button");b.type="button";b.dataset.cut=String(L.z+1.6);b.dataset.only=L.id;b.textContent="Plan "+L.short;$("#cuts").appendChild(b)});
 document.querySelectorAll("[data-cut]").forEach(b=>b.addEventListener("click",()=>{const y=Number(b.dataset.cut);if(state.room!=null){state.room=null;state.sel=null;highlight();renderTree();renderPane()}Object.keys(state.levels).forEach(k=>state.levels[k]=(k===b.dataset.only));renderChips();sec.mode="h";sec.inv=false;$("#sec-mode").value="h";$("#sec-pos").value=String(y/SEC_RANGE.h[1]*100);applySection();
-  const pos=new THREE.Vector3(20,y+52,8.01),tg=new THREE.Vector3(20,y-2,8);reduce?(camera.position.copy(pos),controls.target.copy(tg)):flyTo(pos,tg)}));
+  const pos=new THREE.Vector3(SW/2,y+52*SCL,SD/2+.01),tg=new THREE.Vector3(SW/2,y-2,SD/2);reduce?(camera.position.copy(pos),controls.target.copy(tg)):flyTo(pos,tg)}));
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&state.room!=null&&!ev.target.closest("input,select,textarea"))exitRoom()});
 $("#b-labels").addEventListener("click",ev=>{state.labels=!state.labels;ev.currentTarget.setAttribute("aria-pressed",String(state.labels));applyVisibility()});
 $("#b-xray").addEventListener("click",ev=>{state.xray=!state.xray;ev.currentTarget.setAttribute("aria-pressed",String(state.xray));applyVisibility()});
@@ -1265,8 +1029,112 @@ new MutationObserver(()=>{themeColors();renderPane()}).observe(document.document
 
 renderKpis();renderChips();renderTree();applyVisibility();
 const h=(location.hash||"").replace("#","");
-if(byId[h]) select(h); else { state.sel="TD-R1"; highlight(); renderTree(); renderPane(); }
+if(byId[h]) select(h); else { state.sel=SITE.start||null; highlight(); renderTree(); renderPane(); }
 window.addEventListener("hashchange",()=>{const k=location.hash.replace("#","");if(byId[k])select(k)});
+}
+
+// ---------- Sites : contrôle d'un fichier de site, liste « Mes sites », démarrage ----------
+const LKEY="registre-vivant-sites-locaux-v1";
+const DEFAULT_SITE="tilleuls";
+const bEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function localSites(){try{const o=JSON.parse(localStorage.getItem(LKEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}}
+function saveLocalSites(o){try{localStorage.setItem(LKEY,JSON.stringify(o));return true}catch(e){return false}}
+// Contrôle et normalise un site (public ou ouvert depuis un fichier). Retourne un message d'erreur, ou null si le site est utilisable.
+function cleanSite(s){
+  const ID=/^[A-Za-z0-9][A-Za-z0-9_.+-]{0,39}$/, DATE=/^\d{4}-\d{2}-\d{2}$/, LOTK=["ELEC","CFA","SSI","PLB","CVC"];
+  const str=(v,n)=>String(v==null?"":v).slice(0,n||300);
+  const num=v=>typeof v==="number"&&isFinite(v);
+  if(!s||typeof s!=="object"||s.format!=="registre-vivant-site")return "Ce fichier n'est pas un site Registre Vivant.";
+  ["name","eyebrow","sub","address","category","operator","sldNote"].forEach(k=>{s[k]=str(s[k],200)});
+  if(!s.name)return "Le site n'a pas de nom (name).";
+  s.ref=str(s.ref,8).replace(/[^A-Za-z0-9-]/g,"")||"SITE"; s.demo=!!s.demo; if(!DATE.test(s.today||""))delete s.today;
+  s.H=num(s.H)&&s.H>=2.5&&s.H<=12?s.H:3.6;
+  if(!Array.isArray(s.size)||!num(s.size[0])||!num(s.size[1])||s.size[0]<=0||s.size[1]<=0||s.size[0]>500||s.size[1]>500)return "Dimensions du bâtiment absentes ou incorrectes (size).";
+  if(!Array.isArray(s.levels)||!s.levels.length||s.levels.length>20)return "Niveaux absents (levels).";
+  for(const l of s.levels){if(!l||!ID.test(l.id||"")||!num(l.z))return "Niveau incorrect (levels).";l.name=str(l.name,60)||l.id;l.short=str(l.short,16)||l.name}
+  s.levels.sort((a,b)=>a.z-b.z); const lv=new Set(s.levels.map(l=>l.id)); if(lv.size!==s.levels.length)return "Deux niveaux portent le même identifiant.";
+  if(!Array.isArray(s.rooms)||!s.rooms.length||s.rooms.length>500)return "Locaux absents (rooms).";
+  for(const r of s.rooms){if(!Array.isArray(r)||r.length!==6||!lv.has(r[0])||![2,3,4,5].every(i=>num(r[i]))||r[4]<=r[2]||r[5]<=r[3])return "Local incorrect : "+str(r&&r[1],40);r[1]=str(r[1],60)||"Local"}
+  if(!Array.isArray(s.eq)||s.eq.length>5000)return "Équipements absents (eq).";
+  const ids=new Set();
+  for(const e of s.eq){
+    if(!e||!ID.test(e.id||"")||ids.has(e.id))return "Identifiant d'équipement incorrect ou en double : "+str(e&&e.id,40); ids.add(e.id);
+    if(!LOTK.includes(e.lot)||!lv.has(e.level))return "Lot ou niveau incorrect pour l'équipement "+e.id+".";
+    e.rep=str(e.rep,24)||e.id; e.name=str(e.name,160)||e.rep; e.ifc=str(e.ifc,60).replace(/[^A-Za-z0-9]/g,"")||"IfcBuildingElementProxy"; e.room=str(e.room,80)||"—";
+    if(e.kind!==undefined){e.kind=str(e.kind,20).replace(/[^a-z0-9]/g,"");if(!e.kind)delete e.kind}
+    e.parts=Array.isArray(e.parts)?e.parts.filter(p=>p&&Array.isArray(p.b)&&p.b.length===6&&p.b.every(num)).map(p=>({b:p.b})):[];
+    const pr={}; if(e.props&&typeof e.props==="object")Object.keys(e.props).slice(0,60).forEach(k=>{pr[str(k,60)]=str(e.props[k],300)}); e.props=pr;
+    if(e.circuits!==undefined){if(!Array.isArray(e.circuits)||!e.circuits.length)delete e.circuits;else e.circuits=e.circuits.slice(0,60).map(c=>[0,1,2,3,4,5].map(i=>str(Array.isArray(c)?c[i]:"",60)))}
+    if(e.icc!==undefined)e.icc=str(e.icc,60);
+    e.obs=(Array.isArray(e.obs)?e.obs:[]).filter(o=>o&&ID.test(o.ref||"")).map(o=>({ref:o.ref,g:o.g==="crit"?"crit":"warn",t:str(o.t,600),a:str(o.a,400)||"À définir",s:["open","prog","done"].includes(o.s)?o.s:"open",rap:typeof o.rap==="string"?o.rap:""}));
+    delete e.custom; delete e.edited; delete e.orig; delete e.guid;
+  }
+  for(const e of s.eq){
+    if(e.parent!==undefined&&(!ids.has(e.parent)||e.parent===e.id))delete e.parent;
+    if(e.kids!==undefined){e.kids=Array.isArray(e.kids)?e.kids.filter(k=>ids.has(k)&&k!==e.id):[];if(!e.kids.length)delete e.kids}
+    if(!e.kids&&!e.parts.length)return "L'équipement "+e.id+" n'a pas de volume dans la maquette (parts).";
+  }
+  s.reports=(Array.isArray(s.reports)?s.reports:[]).filter(r=>r&&ID.test(r.id||"")).slice(0,60).map(r=>({id:r.id,t:str(r.t,200),ref:str(r.ref,300),per:str(r.per,100),date:DATE.test(r.date||"")?r.date:"",next:DATE.test(r.next||"")?r.next:"",org:str(r.org,120),num:str(r.num,60)||r.id,
+    scope:r.scope&&LOTK.includes(r.scope.lot)?{lot:r.scope.lot}:{ids:(r.scope&&Array.isArray(r.scope.ids)?r.scope.ids:[]).filter(i=>ids.has(i))},
+    mes:(Array.isArray(r.mes)?r.mes:[]).slice(0,40).map(m=>[str(Array.isArray(m)?m[0]:"",120),str(Array.isArray(m)?m[1]:"",200)])}));
+  const mt={}; if(s.maint&&typeof s.maint==="object")Object.keys(s.maint).forEach(k=>{const m=s.maint[k];if(!ids.has(k)||!m||typeof m!=="object")return;
+    mt[k]={per:str(m.per,120),by:str(m.by,120),next:DATE.test(m.next||"")?m.next:"",log:(Array.isArray(m.log)?m.log:[]).filter(l=>Array.isArray(l)&&DATE.test(l[0]||"")).slice(0,200).map(l=>[l[0],str(l[1],30),str(l[2],600)])}}); s.maint=mt;
+  const pw={}; if(s.power&&typeof s.power==="object")Object.keys(s.power).forEach(k=>{if(ids.has(k))pw[k]=str(s.power[k],80)}); s.power=pw;
+  const rd={}; if(s.read&&typeof s.read==="object")Object.keys(s.read).forEach(k=>{const R=s.read[k];if(!ids.has(k)||!R||typeof R!=="object")return;const o={t:str(R.t,120),src:str(R.src,160)};
+    if(Array.isArray(R.s)&&R.s.length&&R.s.every(x=>Array.isArray(x)&&Array.isArray(x[1])&&x[1].length===12&&x[1].every(num))){o.u=str(R.u,8).replace(/[<>"&]/g,"");o.s=R.s.slice(0,3).map(x=>[str(x[0],60),x[1]]);if(Array.isArray(R.lim)&&num(R.lim[0]))o.lim=[R.lim[0],str(R.lim[1],80)]}
+    if(Array.isArray(R.tab)&&Array.isArray(R.th)){o.th=R.th.slice(0,6).map(x=>str(x,40));o.tab=R.tab.slice(0,40).map(r=>(Array.isArray(r)?r:[]).slice(0,6).map(x=>str(x,80)))}
+    if(o.s||o.tab)rd[k]=o}); s.read=rd;
+  if(s.ssi&&typeof s.ssi==="object"){s.ssi={ids:(Array.isArray(s.ssi.ids)?s.ssi.ids:[]).filter(i=>ids.has(i)),cmsi:ids.has(s.ssi.cmsi)?s.ssi.cmsi:"",note:str(s.ssi.note,160),das:(Array.isArray(s.ssi.das)?s.ssi.das:[]).filter(d=>Array.isArray(d)&&ids.has(d[0])).map(d=>[d[0],str(d[1],100),str(d[2],40)])};if(!s.ssi.ids.length)delete s.ssi}else delete s.ssi;
+  s.start=ids.has(s.start)?s.start:""; s.welcome=(Array.isArray(s.welcome)?s.welcome:[]).filter(w=>Array.isArray(w)&&ids.has(w[0])).slice(0,4).map(w=>[w[0],str(w[1],60)]);
+  return null;
+}
+async function fetchJson(url){try{const r=await fetch(url);if(!r.ok)return null;return await r.json()}catch(e){return null}}
+async function showSites(message){
+  const el=document.getElementById("sites"); document.title="Mes sites · Registre Vivant";
+  const pub=(await fetchJson("sites/index.json"))||[]; const pubIds=new Set(pub.map(p=>p.id));
+  const draw=(msg)=>{
+    const loc=localSites(); const lk=Object.keys(loc);
+    const card=(href,eyebrow,name,meta,tag,extra)=>`<div class="site-card"><span class="eyebrow">${bEsc(eyebrow)}</span><h3><a href="${href}">${bEsc(name)}</a></h3><span class="meta">${bEsc(meta)}</span><div class="site-actions">${tag}<a class="btn-sec" href="${href}">Ouvrir</a>${extra||""}</div></div>`;
+    el.innerHTML=`<header class="bar"><div class="brand"><span class="logo"><em>NT</em> Ingénierie · Registre Vivant</span><h1>Mes sites</h1><span class="sub">Maquette d'exploitation, unifilaires, QR codes et suivi des vérifications</span></div></header>
+      ${msg?`<p class="site-msg" role="status">${bEsc(msg)}</p>`:""}
+      <h2>Sites de démonstration</h2>
+      <div class="site-grid">${pub.map(p=>card(p.id===DEFAULT_SITE?"./":"?site="+encodeURIComponent(p.id),p.eyebrow,p.name,(p.address||"")+" · "+p.objects+" objets suivis",`<span class="site-tag">Données fictives</span>`)).join("")||`<p class="note">Liste des sites de démonstration indisponible hors connexion.</p>`}</div>
+      <h2>Sites sur cet appareil</h2>
+      ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`)}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
+      <div class="site-actions"><label class="btn-cta" tabindex="0" id="site-open">Ouvrir un fichier de site<input type="file" accept="application/json,.json" id="site-file" hidden></label><a class="btn-sec" href="sites/modele.json" download="modele-site-registre-vivant.json">Télécharger le modèle de site</a></div>
+      <p class="note">Un site ouvert depuis un fichier reste sur cet appareil : rien n'est envoyé sur internet. Le retirer efface aussi son relevé et ses photos sur cet appareil.</p>
+      <div class="foot"><span>Registre Vivant · NT Ingénierie · <a href="mailto:be-tce@nt-ing.fr" style="color:inherit">be-tce@nt-ing.fr</a> · 01 89 16 87 90</span></div>`;
+  };
+  draw(message); el.hidden=false;
+  el.addEventListener("click",ev=>{const b=ev.target.closest("[data-rmsite]");if(!b)return;const k=b.dataset.rmsite;
+    if(el.dataset.rm!==k){el.dataset.rm=k;draw("");return}
+    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
+    delete el.dataset.rm;draw("Site retiré de cet appareil.")});
+  el.addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.id==="site-open"){ev.preventDefault();document.getElementById("site-file").click()}});
+  el.addEventListener("change",ev=>{if(ev.target.id!=="site-file")return;const f=ev.target.files&&ev.target.files[0];if(!f)return;
+    if(f.size>4e6){draw("Fichier trop volumineux pour être gardé sur cet appareil (4 Mo au plus).");return}
+    const rd=new FileReader();rd.onerror=()=>draw("Lecture du fichier impossible.");
+    rd.onload=()=>{let s;try{s=JSON.parse(rd.result)}catch(e){draw("Ce fichier n'est pas un site Registre Vivant.");return}
+      const err=cleanSite(s);if(err){draw(err);return}
+      let id=String(s.id||"").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,32)||"site";
+      if(pubIds.has(id)||id===DEFAULT_SITE)id=(id+"-local").slice(0,40);
+      s.id=id;const loc=localSites();loc[id]=s;
+      if(!saveLocalSites(loc)){draw("Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.");return}
+      ["registre-vivant-releve-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+id)}catch(e){}});
+      location.href="?site="+encodeURIComponent(id)};
+    rd.readAsText(f)});
+}
+(async function(){
+  const q=new URLSearchParams(location.search); let id=q.get("site");
+  if(!id&&!q.has("sites"))id=DEFAULT_SITE;
+  if(!id){showSites("");return}
+  let site=null,local=false; const loc=localSites();
+  if(Object.prototype.hasOwnProperty.call(loc,id)){site=loc[id];local=true}
+  else if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(id))site=await fetchJson("sites/"+id+".json");
+  const err=site?cleanSite(site):"introuvable";
+  if(err){showSites(site?"Ce site ne peut pas être ouvert : "+err:"Ce site est introuvable sur cet appareil. S'il a été ouvert depuis un fichier sur un autre appareil, ouvre le même fichier ici.");return}
+  document.getElementById("app").hidden=false;
+  try{startApp(site,id,local)}catch(e){document.getElementById("app").hidden=true;showSites("Ce site ne peut pas être affiché sur cet appareil.");throw e}
 })();
 </script>
 

@@ -1,0 +1,85 @@
+{
+ "format": "registre-vivant-site",
+ "version": 1,
+ "id": "mon-site",
+ "ref": "SIT",
+ "demo": false,
+ "name": "Nom du site",
+ "eyebrow": "Type d'établissement · catégorie · niveaux",
+ "sub": "Maquette d'exploitation",
+ "address": "Adresse du site",
+ "category": "Type et catégorie",
+ "operator": "Nom de l'exploitant",
+ "H": 3.6,
+ "size": [
+  12,
+  8
+ ],
+ "levels": [
+  {
+   "id": "RDC",
+   "name": "Rez-de-chaussée",
+   "short": "RDC",
+   "z": 0
+  }
+ ],
+ "rooms": [
+  [
+   "RDC",
+   "Local 1",
+   0,
+   0,
+   7,
+   8
+  ],
+  [
+   "RDC",
+   "Local technique",
+   7,
+   0,
+   12,
+   8
+  ]
+ ],
+ "eq": [
+  {
+   "id": "TGBT",
+   "rep": "TGBT",
+   "name": "Tableau général basse tension",
+   "lot": "ELEC",
+   "ifc": "IfcElectricDistributionBoard",
+   "level": "RDC",
+   "room": "Local technique",
+   "parts": [
+    {
+     "b": [
+      9,
+      0.2,
+      0.6,
+      10.2,
+      0.5,
+      2.0
+     ]
+    }
+   ],
+   "props": {
+    "Interrupteur général": "À relever"
+   },
+   "circuits": [
+    [
+     "Q1",
+     "À relever",
+     "",
+     "",
+     "",
+     "Départ 1"
+    ]
+   ],
+   "obs": []
+  }
+ ],
+ "reports": [],
+ "maint": {},
+ "power": {},
+ "read": {}
+}
