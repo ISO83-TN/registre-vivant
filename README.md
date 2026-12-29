@@ -6,4 +6,4 @@ Toutes les données sont **fictives** (« Groupe scolaire Les Tilleuls »). Aucu
 
 Contact : be-tce@nt-ing.fr · 01 89 16 87 90 · https://nt-ing.fr
 
-Bibliothèques : three.js r128 (MIT), qrcodejs (MIT). Polices : Archivo, IBM Plex (SIL Open Font License).
+Bibliothèques : three.js r128 (MIT), qrcodejs (MIT). Polices : Barlow, Open Sans, JetBrains Mono (SIL Open Font License).
