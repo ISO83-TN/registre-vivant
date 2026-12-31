@@ -1,0 +1,11 @@
+# Fichiers du dépôt qui ne font pas partie de l'application publiée sur Cloudflare.
+.git
+.gitignore
+.assetsignore
+.nojekyll
+.wrangler
+.dev.vars
+node_modules
+cloud
+wrangler.jsonc
+README.md

@@ -123,6 +123,9 @@ body.dv-open .tour{display:none}
 .site-new input[type=text],.site-new input[type=number],.site-new input[type=email]{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:5px;min-height:40px}
 .site-new input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
 .site-new .btn-cta{justify-self:start}
+.site-new textarea{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:8px;min-height:110px;resize:vertical}
+.site-new.pub form,.site-new.acces form{grid-template-columns:1fr}
+.site-new.acces{margin-top:6px}.site-new.acces .btn-sec{justify-self:start}
 .sites-link{margin-left:10px;color:#fff;font-weight:600;letter-spacing:.04em;text-underline-offset:3px;border:1px solid #6F6C76;border-radius:6px;padding:3px 9px;text-decoration:none}
 .sites-link:hover,.sites-link:focus-visible{border-color:var(--brand);outline:none}
 .sites{max-width:1080px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 40px;display:flex;flex-direction:column;gap:14px}
@@ -437,7 +440,8 @@ table.mini th{border-bottom:2px solid var(--fg);color:var(--fg);text-transform:u
 function startApp(SITE,SITE_ID,SITE_LOCAL){
 "use strict";
 // Le bâtiment vient d'un fichier de site (sites/<id>.json, ou fichier ouvert sur cet appareil) : voir README.
-const ARTIFACT_URL = location.origin + location.pathname + (SITE_ID==="tilleuls"?"":"?site="+encodeURIComponent(SITE_ID));
+const EN_LIGNE = SITE_LOCAL ? RVC.meta(SITE_ID) : null; // site hébergé : dernière version connue et clé imprimée dans les QR codes
+const ARTIFACT_URL = location.origin + location.pathname + (SITE_ID==="tilleuls"?"":"?site="+encodeURIComponent(SITE_ID)+(EN_LIGNE&&EN_LIGNE.cle?"&k="+encodeURIComponent(EN_LIGNE.cle):""));
 const SK = SITE_ID==="tilleuls"?"":"-"+SITE_ID; // suffixe des clés de stockage ; Les Tilleuls garde ses clés d'origine
 const H = SITE.H; // hauteur d'étage
 const LEVELS = SITE.levels;
@@ -462,7 +466,7 @@ document.title=SITE.name+" · Registre Vivant";
 document.getElementById("s-eyebrow").textContent=SITE.eyebrow;
 document.getElementById("s-name").textContent=SITE.name;
 document.getElementById("s-sub").textContent=SITE.sub;
-(function(){const t=document.getElementById("s-demo");if(SITE_LOCAL){t.textContent="site ouvert depuis un fichier · sur cet appareil"}else if(!SITE.demo){t.hidden=true}})();
+(function(){const t=document.getElementById("s-demo");if(SITE_LOCAL){t.textContent=EN_LIGNE?"site hébergé · copie de travail sur cet appareil":"site ouvert depuis un fichier · sur cet appareil"}else if(!SITE.demo){t.hidden=true}})();
 
 // ---------- Rapports de contrôle réglementaire ----------
 const TODAY_ISO=/^\d{4}-\d{2}-\d{2}$/.test(SITE.today||"")?SITE.today:new Date().toISOString().slice(0,10); // date figée pour les démonstrations
@@ -1002,7 +1006,7 @@ function renderPane(){
     const url=ARTIFACT_URL+"#"+e.id;
     p.innerHTML=head+`<div class="qrwrap"><div class="qrcard"><div id="qr"></div><div class="r">${esc(e.rep)}</div><div class="n">${esc(e.name)}</div><div class="n">Scanner pour ouvrir la fiche à jour</div></div>
       <div class="url">${esc(url)}</div><button class="chip" type="button" id="b-copy">Copier le lien</button><button class="chip" type="button" data-sdoc="qr">Imprimer les étiquettes du site</button>
-      <p class="note">Étiquette à coller sur la porte de l'armoire ou sur l'équipement. Le lien ouvre directement cette fiche, sur téléphone comme sur poste fixe.</p>${SITE_LOCAL?`<p class="note"><b>Site ouvert depuis un fichier :</b> ce lien ne fonctionne que sur cet appareil, tant que le site n'est pas hébergé.</p>`:""}</div>`;
+      <p class="note">Étiquette à coller sur la porte de l'armoire ou sur l'équipement. Le lien ouvre directement cette fiche, sur téléphone comme sur poste fixe.</p>${SITE_LOCAL&&!EN_LIGNE?`<p class="note"><b>Site ouvert depuis un fichier :</b> ce lien ne fonctionne que sur cet appareil, tant que le site n'est pas hébergé.</p>`:""}</div>`;
     try{new QRCode(document.getElementById("qr"),{text:url,width:168,height:168,correctLevel:QRCode.CorrectLevel.M})}catch(err){$("#qr").textContent="QR indisponible"}
     $("#b-copy").addEventListener("click",ev=>{const b=ev.currentTarget;navigator.clipboard.writeText(url).then(()=>{b.textContent="Lien copié"}).catch(()=>{const r=document.createRange();r.selectNodeContents($(".url"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);b.textContent="Lien sélectionné"})});
   }
@@ -1091,7 +1095,7 @@ function saveText(name,text,type){const a=document.createElement("a");a.href=URL
 function docQrSheet(){
   const list=units().filter(e=>state.lots[e.lot]&&state.levels[e.level]).slice(0,600);
   openDoc("Étiquettes QR",docHead("Étiquettes QR · "+list.length+" équipement"+(list.length>1?"s":""),"Planche d'étiquettes","Éditée le "+fdate(TODAY_ISO))+
-    `<p>Étiquettes des lots et des niveaux affichés dans la maquette. À imprimer sur planche adhésive, puis à coller sur la porte de l'armoire ou sur l'équipement.${SITE_LOCAL?" Ce site est ouvert depuis un fichier : ses liens ne fonctionnent que sur cet appareil tant qu'il n'est pas hébergé.":""}</p>
+    `<p>Étiquettes des lots et des niveaux affichés dans la maquette. À imprimer sur planche adhésive, puis à coller sur la porte de l'armoire ou sur l'équipement.${SITE_LOCAL&&!EN_LIGNE?" Ce site est ouvert depuis un fichier : ses liens ne fonctionnent que sur cet appareil tant qu'il n'est pas hébergé.":""}</p>
     <div class="qr-sheet">${list.map((e,i)=>`<div class="qr-l"><span class="qr-h">NT Ingénierie · Registre Vivant</span><div class="qr-c" data-qr="${i}"></div><b>${esc(e.rep)}</b><span>${esc(e.name)}</span><span>${esc(SITE.name)}</span><span>Scanner pour ouvrir la fiche</span></div>`).join("")||"<p>Aucun équipement dans les lots et niveaux affichés.</p>"}</div>`);
   document.querySelectorAll("#docview [data-qr]").forEach(el=>{const e=list[Number(el.dataset.qr)];try{new QRCode(el,{text:ARTIFACT_URL+"#"+e.id,width:96,height:96,correctLevel:QRCode.CorrectLevel.M})}catch(err){el.textContent="QR indisponible"}});
 }
@@ -1492,7 +1496,7 @@ function relevePane(e){
         <button type="submit">Ajouter au relevé</button></form></div>
       ${releve.added.length?`<h2 class="sub">Équipements ajoutés <span>${releve.added.length}</span></h2><div class="kidgrid">${releve.added.filter(a=>byId[a.id]).map(a=>`<button class="chip" type="button" data-eq="${esc(a.id)}">${esc(byId[a.id].rep)}</button>`).join("")}</div>`:""}
       ${listTools()}${fondTools()}${roomTools()}
-      <h2 class="sub">Fichier de relevé</h2>${bkLine()}
+      ${cloudBloc()}<h2 class="sub">Fichier de relevé</h2>${bkLine()}
       <div class="row rv-row"><button class="chip" type="button" data-sdoc="visite">Rapport de visite</button><button class="chip" type="button" data-rv="export">Sauvegarder le relevé (.json)</button><button class="chip" type="button" data-rv="exportsite">Exporter le site complet (.json)</button><label class="chip filebtn" tabindex="0">Importer un relevé<input type="file" accept="application/json,.json" id="rv-import" hidden></label><button class="chip" type="button" data-rv="reset">${state.rvReset?"Confirmer l'effacement":"Effacer le relevé"}</button></div>
       <p class="note" id="rv-msg">Le relevé contient les ajouts, les fiches corrigées, les signalements, l'état des observations, les interventions et les abonnements saisis. Le site complet réunit la maquette et ce relevé dans un seul fichier, à rouvrir depuis « Mes sites ». La sauvegarde du relevé contient aussi les photos et le devis ; le site complet ne les contient pas.</p>${warn}`;
   }
@@ -1554,26 +1558,140 @@ function rvExportSite(){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:"application/json"}));
   a.download="site-"+SITE_ID+"-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
+// Fusionne un relevé (fichier importé ou version en ligne) dans celui de cet appareil. Retourne {releve, tout} : faux si le stockage est plein.
+function rvApply(d){
+  let tout=true;const connu=k=>!!byId[k]||releve.added.some(a=>a.id===k);
+  const r=d.releve&&typeof d.releve==="object"?d.releve:{};(Array.isArray(r.added)?r.added:[]).forEach(a=>{if(a&&typeof a.id==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(a.id)&&okBox(a.b)&&!releve.added.some(x=>x.id===a.id))releve.added.push(a)});
+  if(r.edits&&typeof r.edits==="object")Object.keys(r.edits).forEach(k=>{if(byId[k])releve.edits[k]=r.edits[k]});
+  (Array.isArray(r.obs)?r.obs:[]).forEach(o=>{if(o&&typeof o.ref==="string"&&typeof o.t==="string"&&!releve.obs.some(x=>x.ref===o.ref))releve.obs.push(o)});
+  if(d.observations&&typeof d.observations==="object")Object.keys(d.observations).forEach(k=>{if(["open","prog","done"].includes(d.observations[k]))saved[k]=d.observations[k]});
+  if(d.maintenance&&typeof d.maintenance==="object")Object.keys(d.maintenance).forEach(k=>{if(Array.isArray(d.maintenance[k]))mAdd[k]=d.maintenance[k]});
+  if(Array.isArray(d.abonnements)){d.abonnements.forEach(c=>{const n=normAbo(c);if(n&&!aAdd.some(x=>x.id===n.id))aAdd.push(n)});if(!saveAbo())tout=false}
+  if(d.devis&&typeof d.devis==="object"){Object.keys(d.devis).forEach(k=>{const q=d.devis[k];if(q&&typeof q.code==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$/.test(q.code))quote[k]={code:q.code,qty:typeof q.qty==="number"&&q.qty>0?q.qty:1}});if(!saveQuote())tout=false}
+  const okD=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v);
+  if(d.photos&&typeof d.photos==="object"){const okP=x=>x&&okD(x.d);const cp=x=>({d:x.d,dt:String(x.dt||"").slice(0,20),cap:String(x.cap||"").slice(0,80)});
+    Object.keys(d.photos).forEach(k=>{const P=d.photos[k];if(!connu(k)||photos[k]||!okP(P))return;const n=cp(P);const m=(Array.isArray(P.more)?P.more:[]).filter(okP).slice(0,3).map(cp);if(m.length)n.more=m;photos[k]=n});if(!savePhotos())tout=false}
+  if(d.fonds&&typeof d.fonds==="object"){LEVELS.forEach(l=>{if(okD(d.fonds[l.id])&&!fondData[l.id])fondData[l.id]=d.fonds[l.id]});try{localStorage.setItem(FKEY,JSON.stringify(fondData))}catch(e){tout=false}}
+  save();try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(e){tout=false}
+  const okR=saveReleve();
+  return {releve:okR,tout:tout&&okR};
+}
 function rvImport(file){
   const msg=t=>{const m=$("#rv-msg");if(m)m.textContent=t};
   const rd=new FileReader();rd.onerror=()=>msg("Lecture du fichier impossible.");
   rd.onload=()=>{let d;try{d=JSON.parse(rd.result)}catch(e){msg("Ce fichier n'est pas un relevé Registre Vivant.");return}
     if(!d||d.app!=="registre-vivant"||!d.releve){msg("Ce fichier n'est pas un relevé Registre Vivant.");return}
     if(d.siteId&&d.siteId!==SITE_ID){msg("Ce relevé concerne un autre site : "+String(d.site||d.siteId).slice(0,80)+".");return}
-    const r=d.releve;(Array.isArray(r.added)?r.added:[]).forEach(a=>{if(a&&typeof a.id==="string"&&/^[A-Za-z0-9_-]{1,60}$/.test(a.id)&&okBox(a.b)&&!releve.added.some(x=>x.id===a.id))releve.added.push(a)});
-    if(r.edits&&typeof r.edits==="object")Object.keys(r.edits).forEach(k=>{if(byId[k])releve.edits[k]=r.edits[k]});
-    (Array.isArray(r.obs)?r.obs:[]).forEach(o=>{if(o&&typeof o.ref==="string"&&typeof o.t==="string"&&!releve.obs.some(x=>x.ref===o.ref))releve.obs.push(o)});
-    if(d.observations&&typeof d.observations==="object")Object.keys(d.observations).forEach(k=>{if(["open","prog","done"].includes(d.observations[k]))saved[k]=d.observations[k]});
-    if(d.maintenance&&typeof d.maintenance==="object")Object.keys(d.maintenance).forEach(k=>{if(Array.isArray(d.maintenance[k]))mAdd[k]=d.maintenance[k]});
-    if(Array.isArray(d.abonnements)){d.abonnements.forEach(c=>{const n=normAbo(c);if(n&&!aAdd.some(x=>x.id===n.id))aAdd.push(n)});saveAbo()}
-    if(d.devis&&typeof d.devis==="object"){Object.keys(d.devis).forEach(k=>{const q=d.devis[k];if(q&&typeof q.code==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$/.test(q.code))quote[k]={code:q.code,qty:typeof q.qty==="number"&&q.qty>0?q.qty:1}});saveQuote()}
-    if(d.photos&&typeof d.photos==="object"){const okP=x=>x&&typeof x.d==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(x.d);const cp=x=>({d:x.d,dt:String(x.dt||"").slice(0,20),cap:String(x.cap||"").slice(0,80)});
-      Object.keys(d.photos).forEach(k=>{const P=d.photos[k];if(!byId[k]||photos[k]||!okP(P))return;const n=cp(P);const m=(Array.isArray(P.more)?P.more:[]).filter(okP).slice(0,3).map(cp);if(m.length)n.more=m;photos[k]=n});savePhotos()}
-    save();try{localStorage.setItem(MKEY,JSON.stringify(mAdd))}catch(e){}
-    if(!saveReleve()){msg("Import impossible : le stockage de ce navigateur est plein ou désactivé.");return}
+    if(!rvApply(d).releve){msg("Import impossible : le stockage de ce navigateur est plein ou désactivé.");return}
     rvReload("")};
   rd.readAsText(file);
 }
+
+// ---------- Hébergement en ligne : envoi et récupération du site (actif seulement quand l'application est servie par le serveur Registre Vivant) ----------
+const cloud={dispo:false,moi:null,msg:"",busy:false,conflit:null,confirme:false};
+const cloudDate=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})};
+function cloudFlash(t){const pb=$("#placebar");if(!pb)return;$("#placebar-t").textContent=t;pb.querySelector("button").textContent="Fermer";pb.hidden=false}
+const cloudRole=()=>{const m=RVC.meta(SITE_ID);if(!cloud.moi)return "";return cloud.moi.admin?"admin":((cloud.moi.sites.find(s=>s.id===SITE_ID)||{}).role||(m&&m.role)||"")};
+function cloudBloc(){
+  const m=RVC.meta(SITE_ID);if(!cloud.dispo&&!m)return "";
+  const h=`<h2 class="sub">Hébergement en ligne</h2>`,msg=cloud.msg?`<p class="note bk warn" id="cloud-msg" role="status">${esc(cloud.msg)}</p>`:"";
+  const etat=m?`En ligne : version ${Number(m.version)||0}, envoyée le ${esc(cloudDate(m.maj))} par ${esc(m.par||"")}. `:"";
+  if(!cloud.dispo)return h+`<p class="note">${etat}Serveur injoignable pour l'instant : l'envoi et la récupération reprendront avec la connexion.</p>`;
+  if(!cloud.moi)return h+`<p class="note">${etat}Connecte-toi pour envoyer ce site en ligne ou récupérer sa dernière version.</p><div class="row rv-row"><button class="chip" type="button" data-cloud="login">Se connecter</button></div>${msg}`;
+  if(!SITE_LOCAL)return h+`<p class="note">Un site de démonstration ne se met pas en ligne. Crée un site ou ouvre un fichier de site depuis « Mes sites ».</p>`;
+  const ro=cloudRole(),ecrit=ro==="admin"||ro==="gestion",occ=cloud.busy?" disabled":"";
+  if(!m)return h+(ro==="admin"?`<p class="note">Ce site n'existe que sur cet appareil. La mise en ligne envoie la maquette, le relevé, les photos et les fonds de plan sur l'hébergement privé. Le catalogue de prix reste sur cet appareil.</p><div class="row rv-row"><button class="chip" type="button" data-cloud="push"${occ}>Mettre ce site en ligne</button></div>`:`<p class="note">Ce site n'existe que sur cet appareil. Seul un administrateur NT peut le mettre en ligne.</p>`)+msg;
+  const c=cloud.conflit;
+  return h+`<p class="note bk ${bk.dirty?"warn":""}">${etat}${bk.dirty?`<b>Modifications non envoyées</b> depuis le ${esc(cloudDate(bk.dirty))}.`:""}${ro==="lecture"?" Ton accès à ce site est en lecture seule.":""}</p>
+    ${m.attente?`<p class="note bk warn">Le relevé de ce site n'a pas fini d'être récupéré sur cet appareil. Relance la récupération avant de travailler.</p>`:""}${m.partiel?`<p class="note bk warn">Cet appareil n'a pas pu charger toutes les photos du site (stockage plein ou photo injoignable). L'envoi est bloqué pour ne pas les effacer en ligne : relance la récupération.</p>`:""}
+    <div class="row rv-row">${ecrit&&!m.attente&&!m.partiel?`<button class="chip" type="button" data-cloud="push"${occ}>Envoyer en ligne</button>`:""}<button class="chip" type="button" data-cloud="pull"${occ}>${cloud.confirme?"Confirmer la récupération":"Récupérer la version en ligne"}</button><button class="chip" type="button" data-cloud="sig"${occ}>Relever les signalements</button></div>
+    ${c?`<p class="note bk warn">${c.version?`Ce site a été modifié en ligne par ${esc(c.par||"")} le ${esc(cloudDate(c.maj))} (version ${Number(c.version)||0}). Récupère cette version : tes modifications non envoyées seront alors remplacées. Ou envoie quand même : ta version remplacera celle en ligne, qui reste dans l'historique du serveur.`:"Ce site n'existe plus en ligne."}</p>${ecrit?`<div class="row rv-row"><button class="chip" type="button" data-cloud="force"${occ}>Envoyer quand même</button></div>`:""}`:""}${msg}`;
+}
+const cloudHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const cloudOctets=u=>{const m=/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(typeof u==="string"?u:"");if(!m)return null;let b;try{b=atob(m[2])}catch(e){return null}const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return {type:m[1],bytes:a}};
+async function cloudEnvoyer(force){
+  const s=localSites()[SITE_ID];if(cloud.busy||!SITE_LOCAL||!s)return;
+  const m=RVC.meta(SITE_ID);if(m&&(m.attente||m.partiel))return;
+  cloud.busy=true;cloud.msg="Envoi en cours…";cloud.confirme=false;renderPane();
+  const fin=t=>{cloud.busy=false;cloud.msg=t;renderPane()};
+  try{
+    const files=new Map();
+    const ref=async u=>{const f=cloudOctets(u);if(!f)return null;const sha=cloudHex(await crypto.subtle.digest("SHA-256",f.bytes));files.set(sha,f);return "blob:"+sha};
+    const ph={};for(const k of Object.keys(photos)){const P=photos[k];const d=P?await ref(P.d):null;if(!d)continue;const n={d,dt:String(P.dt||""),cap:String(P.cap||"")};const more=[];
+      for(const x of Array.isArray(P.more)?P.more:[]){const dx=x?await ref(x.d):null;if(dx)more.push({d:dx,dt:String(x.dt||""),cap:String(x.cap||"")})}if(more.length)n.more=more;ph[k]=n}
+    const fd={};for(const lv of Object.keys(fondData)){const d=await ref(fondData[lv]);if(d)fd[lv]=d}
+    if(files.size){
+      const q=await RVC.req("POST","api/sites/"+SITE_ID+"/fichiers/manquants",{shas:[...files.keys()]});
+      if(q.s!==200){fin((q.d&&q.d.erreur)||"Envoi des photos impossible.");return}
+      let i=0;for(const sha of q.d.manquants){const f=files.get(sha);if(!f)continue;cloud.msg="Envoi des photos : "+(++i)+" sur "+q.d.manquants.length+"…";const el=$("#cloud-msg");if(el)el.textContent=cloud.msg;
+        const u=await RVC.req("PUT","api/sites/"+SITE_ID+"/fichiers/"+sha,f.bytes,f.type);if(u.s!==201){fin((u.d&&u.d.erreur)||"Envoi d'une photo impossible.");return}}
+    }
+    const etat={app:"registre-vivant",version:1,site:SITE.name,siteId:SITE_ID,date:new Date().toISOString(),releve,observations:saved,maintenance:mAdd,abonnements:aAdd,devis:quote,photos:ph,fonds:fd};
+    const base=typeof force==="number"?force:(m?m.version:0);
+    const r=await RVC.req("PUT","api/sites/"+SITE_ID,{site:s,etat,base});
+    if(r.s===409){cloud.conflit=r.d||{};fin("");return}
+    if(r.s!==200&&r.s!==201){fin((r.d&&r.d.erreur)||"Envoi impossible.");return}
+    cloud.conflit=null;RVC.setMeta(SITE_ID,{version:r.d.version,maj:r.d.maj,par:r.d.par,cle:r.d.cle,role:cloudRole()});markSaved();
+    if(!m||!m.cle){try{sessionStorage.setItem("rv-flash","Site mis en ligne. Réimprime les étiquettes QR : elles ouvrent maintenant le signalement.")}catch(e){}rvReload(state.sel||"");return}
+    fin("Version "+r.d.version+" envoyée en ligne.");
+  }catch(e){fin("Envoi impossible sur cet appareil.")}
+}
+async function cloudRecuperer(){
+  if(cloud.busy)return;
+  if(bk.dirty&&!cloud.confirme){cloud.confirme=true;cloud.msg="Des modifications n'ont pas été envoyées depuis cet appareil : la récupération les remplacera par la version en ligne. Appuie de nouveau pour confirmer.";renderPane();return}
+  cloud.busy=true;cloud.confirme=false;cloud.msg="Récupération en cours…";renderPane();
+  const err=await cloudPull(SITE_ID);
+  if(err){cloud.busy=false;cloud.msg=err;renderPane();return}
+  rvReload(state.sel||"");
+}
+// Deuxième temps d'une récupération : la maquette est déjà sur l'appareil, on charge ici le relevé et les photos.
+async function cloudAppliquer(){
+  const m=RVC.meta(SITE_ID);const r=await RVC.req("GET","api/sites/"+SITE_ID);
+  if(r.s!==200){cloudFlash("Relevé non récupéré. Onglet Relevé pour relancer.");return}
+  if(r.d.version!==m.version){const err=await cloudPull(SITE_ID);if(err){cloudFlash(err);return}rvReload(state.sel||"");return}
+  const d=r.d.etat&&typeof r.d.etat==="object"?r.d.etat:{};let manque=0;
+  const img=async v=>{const x=/^blob:([0-9a-f]{64})$/.exec(typeof v==="string"?v:"");const u=x?await RVC.image("api/sites/"+SITE_ID+"/fichiers/"+x[1]):null;if(!u)manque++;return u};
+  const ph={};if(d.photos&&typeof d.photos==="object")for(const k of Object.keys(d.photos)){const P=d.photos[k];if(!P)continue;const u=await img(P.d);if(!u)continue;const n={d:u,dt:P.dt,cap:P.cap};const more=[];
+    for(const x of Array.isArray(P.more)?P.more:[]){const ux=x?await img(x.d):null;if(ux)more.push({d:ux,dt:x.dt,cap:x.cap})}if(more.length)n.more=more;ph[k]=n}
+  const fd={};if(d.fonds&&typeof d.fonds==="object")for(const lv of Object.keys(d.fonds)){const u=await img(d.fonds[lv]);if(u)fd[lv]=u}
+  releve={added:[],edits:{},obs:[]};saved={};mAdd={};aAdd=[];quote={};photos={};fondData={};
+  const res=rvApply(Object.assign({},d,{photos:ph,fonds:fd}));
+  const partiel=!res.tout||manque>0;
+  RVC.setMeta(SITE_ID,Object.assign({},m,{attente:false,partiel}));markSaved();
+  try{sessionStorage.setItem("rv-flash",partiel?"Version "+m.version+" récupérée sans toutes ses photos : envoi bloqué depuis cet appareil.":"Version "+m.version+" récupérée depuis l'hébergement.")}catch(e){}
+  rvReload(state.sel||"");
+}
+async function cloudSignalements(manuel){
+  const r=await RVC.req("GET","api/sites/"+SITE_ID+"/signalements");
+  if(r.s!==200){if(manuel){cloud.msg=(r.d&&r.d.erreur)||"Relevé des signalements impossible.";renderPane()}return 0}
+  let n=0;(Array.isArray(r.d.signalements)?r.d.signalements:[]).slice().reverse().forEach(x=>{const e=x?byId[x.eq]:null;
+    if(!e||e.kids||typeof x.id!=="string"||!/^SIG-[A-Z0-9]{4,30}$/.test(x.id)||releve.obs.some(o=>o.ref===x.id)||e.obs.some(o=>o.ref===x.id))return;
+    const o={ref:x.id,eq:e.id,g:"warn",t:String(x.texte||"").slice(0,400)+(x.auteur?" (signalé par "+String(x.auteur).slice(0,60)+")":"")+" · reçu par QR code le "+cloudDate(x.cree),a:"À qualifier par le mainteneur",s:"open",rap:""};
+    releve.obs.push(o);e.obs.push(Object.assign({},o));n++});
+  if(n){saveReleve();renderKpis();renderTree()}
+  if(manuel){cloud.msg=n?n+" signalement"+(n>1?"s":"")+" reçu"+(n>1?"s":"")+" par QR code, ajouté"+(n>1?"s":"")+" aux observations à lever.":"Aucun nouveau signalement reçu par QR code."}
+  if(n||manuel)renderPane();
+  return n;
+}
+async function cloudDemarrage(){
+  cloud.dispo=await RVC.dispo();if(!cloud.dispo)return;
+  cloud.moi=await RVC.moi();const m=RVC.meta(SITE_ID);
+  if(m&&m.attente){if(cloud.moi)await cloudAppliquer();else cloudFlash("Connecte-toi pour finir de récupérer ce site (onglet Relevé).");if(state.tab==="releve")renderPane();return}
+  if(cloud.moi&&m){
+    const v=await RVC.req("GET","api/sites/"+SITE_ID+"/version");
+    const n=await cloudSignalements(false);
+    if(v.s===200&&v.d.version>m.version)cloudFlash("Version "+v.d.version+" plus récente en ligne (par "+(v.d.par||"")+"). Onglet Relevé pour la récupérer.");
+    else if(n)cloudFlash(n+" nouveau"+(n>1?"x":"")+" signalement"+(n>1?"s":"")+" reçu"+(n>1?"s":"")+" par QR code.");
+  }
+  if(state.tab==="releve")renderPane();
+}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-cloud]");if(!b)return;const k=b.dataset.cloud;
+  if(k!=="pull")cloud.confirme=false;
+  if(k==="login")location.href=RVC.lien();
+  else if(k==="push")cloudEnvoyer();
+  else if(k==="force"&&cloud.conflit)cloudEnvoyer(Number(cloud.conflit.version)||0);
+  else if(k==="pull")cloudRecuperer();
+  else if(k==="sig")cloudSignalements(true)});
 document.addEventListener("submit",ev=>{const f=ev.target;if(!f.id||f.id.indexOf("rv-")!==0)return;ev.preventDefault();const e=state.sel?byId[state.sel]:null;
   if(f.id==="rv-add")rvAdd(f);else if(f.id==="rv-edit"&&e)rvEdit(f,e);else if(f.id==="rv-obs"&&e)rvObs(f,e);else if(f.id==="rv-circ"&&e)rvCircAdd(f,e);else if(f.id==="rv-room-name")rvRoomName(f);else if(f.id==="rv-room-split")rvRoomSplit(f);else if(f.id==="rv-check"&&e)rvCheck(f,e);else if(f.id==="rv-list")rvList(f)});
 document.addEventListener("change",ev=>{if(ev.target.id==="rv-import"){const f=ev.target.files&&ev.target.files[0];if(f)rvImport(f)}});
@@ -1648,6 +1766,7 @@ if(byId[h]) select(h); else { state.sel=SITE.start||null; highlight(); renderTre
 bkBadge();
 try{const fl=sessionStorage.getItem("rv-flash");if(fl){sessionStorage.removeItem("rv-flash");const pb=$("#placebar");$("#placebar-t").textContent=fl;pb.querySelector("button").textContent="Fermer";pb.hidden=false}}catch(e){}
 if(location.hash==="#visite")tourGo(0);
+cloudDemarrage();
 window.addEventListener("hashchange",()=>{const k=location.hash.replace("#","");if(k==="visite")tourGo(0);else if(byId[k])select(k)});
 }
 
@@ -1657,6 +1776,45 @@ const DEFAULT_SITE="tilleuls";
 const bEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 function localSites(){try{const o=JSON.parse(localStorage.getItem(LKEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}}
 function saveLocalSites(o){try{localStorage.setItem(LKEY,JSON.stringify(o));return true}catch(e){return false}}
+// ---------- Hébergement privé : dialogue avec le serveur Registre Vivant (absent de la démonstration publique) ----------
+const CKEY="registre-vivant-en-ligne-v1";
+const SITE_KEYS=["registre-vivant-releve-v1","registre-vivant-abonnements-v1","registre-vivant-devis-v1","registre-vivant-fonds-v1","registre-vivant-sauvegarde-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"];
+const RVC={
+  _d:null,_m:null,
+  tout(){try{const o=JSON.parse(localStorage.getItem(CKEY)||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}},
+  meta(id){const o=this.tout();const m=Object.prototype.hasOwnProperty.call(o,id)?o[id]:null;return m&&typeof m==="object"&&Number.isInteger(m.version)?m:null},
+  setMeta(id,m){const o=this.tout();o[id]=m;try{localStorage.setItem(CKEY,JSON.stringify(o));return true}catch(e){return false}},
+  delMeta(id){const o=this.tout();delete o[id];try{localStorage.setItem(CKEY,JSON.stringify(o))}catch(e){}},
+  // Le serveur n'existe que sur l'hébergement privé : sur la démonstration publique, cette adresse est introuvable.
+  dispo(){if(!this._d)this._d=(location.protocol.startsWith("http")?fetch("api/public/etat",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>!!(d&&d.enLigne===true)):Promise.resolve(false)).catch(()=>false);return this._d},
+  moi(){if(!this._m)this._m=this.req("GET","api/moi").then(r=>r.s===200&&r.d&&Array.isArray(r.d.sites)?r.d:null);return this._m},
+  lien(){return "api/connexion?retour="+encodeURIComponent(location.pathname+location.search+location.hash)},
+  async req(methode,chemin,corps,type){
+    try{const o={method:methode,credentials:"same-origin",redirect:"manual",cache:"no-store",headers:{}};
+      if(corps!==undefined){if(type){o.body=corps;o.headers["content-type"]=type}else{o.body=JSON.stringify(corps);o.headers["content-type"]="application/json"}}
+      const r=await fetch(chemin,o);
+      if(r.type==="opaqueredirect"||r.status===401)return {s:401,d:{erreur:"Connexion expirée : reconnecte-toi."}};
+      const d=(r.headers.get("content-type")||"").includes("json")?await r.json():null;
+      return {s:r.status,d:d||(r.ok?{}:{erreur:"Le serveur a refusé la demande ("+r.status+")."})};
+    }catch(e){return {s:0,d:{erreur:"Serveur injoignable. Vérifie la connexion."}}}
+  },
+  // Photo ou fond de plan rangé en ligne, rendu sous la forme attendue par l'application.
+  async image(chemin){
+    try{const r=await fetch(chemin,{credentials:"same-origin",redirect:"manual"});const t=(r.headers.get("content-type")||"").split(";")[0];
+      if(!r.ok||!/^image\/(jpeg|png|webp)$/.test(t))return null;
+      const a=new Uint8Array(await r.arrayBuffer());let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));
+      return "data:"+t+";base64,"+btoa(s)}catch(e){return null}
+  }
+};
+// Récupère la maquette d'un site hébergé sur cet appareil. Son relevé et ses photos sont chargés à l'ouverture du site.
+async function cloudPull(id){
+  const r=await RVC.req("GET","api/sites/"+encodeURIComponent(id));if(r.s!==200)return (r.d&&r.d.erreur)||"Récupération impossible.";
+  const s=r.d.site;const err=cleanSite(s);if(err)return "La version en ligne ne peut pas être ouverte : "+err;s.id=id;s.demo=false;
+  const loc=localSites();loc[id]=s;if(!saveLocalSites(loc))return "Enregistrement impossible : le stockage de cet appareil est plein ou désactivé.";
+  SITE_KEYS.forEach(p=>{try{localStorage.removeItem(p+"-"+id)}catch(e){}});
+  RVC.setMeta(id,{version:r.d.version,maj:r.d.maj,par:r.d.par,cle:r.d.cle,role:r.d.role,attente:true});
+  return null;
+}
 // Contrôle et normalise un site (public ou ouvert depuis un fichier). Retourne un message d'erreur, ou null si le site est utilisable.
 function cleanSite(s){
   const ID=/^[A-Za-z0-9][A-Za-z0-9_.+-]{0,39}$/, DATE=/^\d{4}-\d{2}-\d{2}$/, LOTK=["ELEC","CFA","SSI","PLB","CVC"];
@@ -1723,15 +1881,32 @@ async function showSites(message){
   const el=document.getElementById("sites"); document.title="Mes sites · Registre Vivant";
   const pub=(await fetchJson("sites/index.json"))||[]; const pubIds=new Set(pub.map(p=>p.id));
   const pubData={}; await Promise.all(pub.map(async p=>{pubData[p.id]=await fetchJson("sites/"+p.id+".json")}));
+  const cs={dispo:false,moi:null,acces:null,msg:""}; let dernier=message;
+  const ROLES={admin:"Administrateur",gestion:"Gestion",lecture:"Lecture seule"};
+  const cDate=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("fr-FR")};
+  const cloudHtml=()=>{
+    if(!cs.dispo)return "";
+    if(!cs.moi)return `<h2>Sites en ligne</h2><p class="note">Connecte-toi pour ouvrir les sites hébergés auxquels tu as accès.</p><div class="site-actions"><a class="btn-cta" href="${bEsc(RVC.lien())}">Se connecter</a></div>`;
+    const loc=localSites();
+    return `<h2>Sites en ligne</h2><p class="note">Connecté : ${bEsc(cs.moi.email)}${cs.moi.admin?" · administrateur":""} · <a href="/cdn-cgi/access/logout" style="color:inherit">Se déconnecter</a></p>`+
+      (cs.moi.sites.length?`<div class="site-grid">${cs.moi.sites.map(s=>{const m=RVC.meta(s.id);const ici=m&&Object.prototype.hasOwnProperty.call(loc,s.id);const a=cs.acces&&cs.acces.id===s.id?cs.acces:null;
+        return `<div class="site-card"><span class="eyebrow">Version ${Number(s.version)||0} · ${bEsc(cDate(s.maj))}</span><h3>${bEsc(s.nom)}</h3><span class="meta">Dernier envoi par ${bEsc(s.par)}${ici?" · copie sur cet appareil : version "+m.version:""}</span>
+          <div class="site-actions"><span class="site-tag">${ROLES[s.role]||"Accès"}</span><button class="btn-sec" type="button" data-cloud-open="${bEsc(s.id)}">Ouvrir</button>${cs.moi.admin?`<button class="btn-sec" type="button" data-cloud-acces="${bEsc(s.id)}" aria-expanded="${a?"true":"false"}">Accès</button>`:""}</div>
+          ${a?`<div class="site-new acces"><form data-acces-form="${bEsc(s.id)}"><label>Adresse e-mail de la personne<input type="email" name="email" required maxlength="120" autocomplete="off"></label><label class="chk"><input type="checkbox" name="lecture"> Lecture seule</label><button class="btn-sec" type="submit">Donner l'accès</button></form>
+            ${a.liste.map(x=>`<div class="site-actions"><span class="meta">${bEsc(x.email)} · ${ROLES[x.role]||""}</span><button class="btn-sec" type="button" data-acces-rm="${bEsc(x.email)}">Retirer</button></div>`).join("")||`<p class="note">Aucun client n'a encore accès à ce site.</p>`}
+            <p class="note">${a.msg?bEsc(a.msg)+" ":""}La même adresse doit aussi être autorisée dans Cloudflare Access, sinon la personne ne pourra pas se connecter.</p></div>`:""}</div>`}).join("")}</div>`
+      :`<p class="note">Aucun site hébergé ne t'est ouvert pour l'instant.${cs.moi.admin?" Pour en mettre un en ligne : ouvre un site de cet appareil, onglet Relevé, « Mettre ce site en ligne ».":""}</p>`);
+  };
   const draw=(msg)=>{
-    const loc=localSites(); const lk=Object.keys(loc);
+    dernier=msg; const loc=localSites(); const lk=Object.keys(loc);
     const card=(href,eyebrow,name,meta,tag,extra,stat)=>`<div class="site-card"><span class="eyebrow">${bEsc(eyebrow)}</span><h3><a href="${href}">${bEsc(name)}</a></h3><span class="meta">${bEsc(meta)}</span>${stat||""}<div class="site-actions">${tag}<a class="btn-sec" href="${href}">Ouvrir</a>${extra||""}</div></div>`;
     el.innerHTML=`<header class="bar"><div class="brand"><span class="logo">Registre Vivant <i>par NT Ingénierie</i> <span class="theme" role="group" aria-label="Thème d'affichage"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></span></span><h1>Mes sites</h1><span class="sub">Maquette d'exploitation, unifilaires, QR codes et suivi des vérifications</span></div></header>
       ${msg?`<p class="site-msg" role="status">${bEsc(msg)}</p>`:""}
       <h2>Sites de démonstration</h2>
       <div class="site-grid">${pub.map(p=>card(p.id===DEFAULT_SITE?"./":"?site="+encodeURIComponent(p.id),p.eyebrow,p.name,(p.address||"")+" · "+p.objects+" objets suivis",`<span class="site-tag">Données fictives</span>`,"",pubData[p.id]?siteStat(pubData[p.id],p.id):"")).join("")||`<p class="note">Liste des sites de démonstration indisponible hors connexion.</p>`}</div>
+      <div id="sites-cloud">${cloudHtml()}</div>
       <h2>Sites sur cet appareil</h2>
-      ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`,siteStat(s,k))}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
+      ${lk.length?`<div class="site-grid">${lk.map(k=>{const s=loc[k];return card("?site="+encodeURIComponent(k),s.eyebrow||"",s.name,(s.address||"")+" · "+(s.eq||[]).filter(e=>!e.kids).length+" objets suivis",`<span class="site-tag local">Sur cet appareil</span>${RVC.meta(k)?`<span class="site-tag">En ligne · version ${RVC.meta(k).version}</span>`:""}`,`<button class="btn-sec" type="button" data-rmsite="${bEsc(k)}">${el.dataset.rm===k?"Confirmer le retrait":"Retirer"}</button>`,siteStat(s,k))}).join("")}</div>`:`<p class="note">Aucun site ouvert depuis un fichier sur cet appareil.</p>`}
       <details class="site-new"><summary>Créer un site</summary><form id="site-new">
         <label for="sn-name">Nom du site<input type="text" id="sn-name" name="name" required maxlength="120" placeholder="Ex. : Restaurant Le Quai"></label>
         <label for="sn-cat">Type d'établissement<input type="text" id="sn-cat" name="cat" maxlength="120" placeholder="Ex. : ERP type N, 5e catégorie"></label>
@@ -1746,13 +1921,28 @@ async function showSites(message){
         <button class="btn-cta" type="submit">Créer le site</button></form>
         <p class="note">Le site démarre avec un seul local par niveau, aux dimensions du bâtiment. Tu le divises ensuite en locaux depuis l'onglet Relevé de la maquette.</p></details>
       <div class="site-actions"><label class="btn-cta" tabindex="0" id="site-open">Ouvrir un fichier de site<input type="file" accept="application/json,.json" id="site-file" hidden></label><a class="btn-sec" href="sites/modele.json" download="modele-site-registre-vivant.json">Télécharger le modèle de site</a></div>
-      <p class="note">Un site ouvert depuis un fichier reste sur cet appareil : rien n'est envoyé sur internet. Le retirer efface aussi son relevé et ses photos sur cet appareil.</p>
+      <p class="note">Un site ouvert depuis un fichier reste sur cet appareil : rien n'est envoyé sur internet. Le retirer efface aussi son relevé et ses photos sur cet appareil ; la version en ligne d'un site hébergé n'est pas touchée.</p>
       <div class="foot"><span>Registre Vivant · NT Ingénierie · <a href="mailto:be-tce@nt-ing.fr" style="color:inherit">be-tce@nt-ing.fr</a> · 01 89 16 87 90</span></div>`;
   };
   draw(message); el.hidden=false;
+  RVC.dispo().then(async ok=>{if(!ok)return;cs.dispo=true;cs.moi=await RVC.moi();draw(dernier)});
+  const voirAcces=async(id,msg)=>{const r=await RVC.req("GET","api/sites/"+encodeURIComponent(id)+"/acces");cs.acces=r.s===200?{id,liste:r.d.acces||[],msg:msg||""}:{id,liste:[],msg:(r.d&&r.d.erreur)||"Liste des accès indisponible."};draw(dernier)};
+  el.addEventListener("click",async ev=>{
+    const o=ev.target.closest("[data-cloud-open]"),a=ev.target.closest("[data-cloud-acces]"),x=ev.target.closest("[data-acces-rm]");
+    if(o&&cs.moi){const id=o.dataset.cloudOpen;const s=cs.moi.sites.find(v=>v.id===id);if(!s)return;const loc=localSites();const m=RVC.meta(id);const ici=Object.prototype.hasOwnProperty.call(loc,id);
+      let modifie=false;try{const b=JSON.parse(localStorage.getItem("registre-vivant-sauvegarde-v1-"+id)||"null");modifie=!!(b&&b.dirty)}catch(e){}
+      if(ici&&!m){draw("Un site portant le même identifiant existe déjà sur cet appareil, sans lien avec la version en ligne. Exporte-le puis retire-le avant d'ouvrir la version en ligne.");return}
+      if(ici&&!m.attente&&(modifie||m.version>=s.version)){location.href="?site="+encodeURIComponent(id);return}
+      draw("Récupération du site en cours…");const err=await cloudPull(id);if(err){draw(err);return}
+      location.href="?site="+encodeURIComponent(id)}
+    else if(a){const id=a.dataset.cloudAcces;if(cs.acces&&cs.acces.id===id){cs.acces=null;draw(dernier)}else voirAcces(id)}
+    else if(x&&cs.acces){const id=cs.acces.id;const r=await RVC.req("DELETE","api/sites/"+encodeURIComponent(id)+"/acces?email="+encodeURIComponent(x.dataset.accesRm));voirAcces(id,r.s===200?"Accès retiré.":(r.d&&r.d.erreur)||"Retrait impossible.")}});
+  el.addEventListener("submit",async ev=>{const f=ev.target;if(!f.dataset||!f.dataset.accesForm)return;ev.preventDefault();const id=f.dataset.accesForm;
+    const r=await RVC.req("PUT","api/sites/"+encodeURIComponent(id)+"/acces",{email:f.email.value.trim(),role:f.lecture.checked?"lecture":"gestion"});
+    voirAcces(id,r.s===200?"Accès donné.":(r.d&&r.d.erreur)||"Accès non enregistré.")});
   el.addEventListener("click",ev=>{const b=ev.target.closest("[data-rmsite]");if(!b)return;const k=b.dataset.rmsite;
     if(el.dataset.rm!==k){el.dataset.rm=k;draw("");return}
-    const loc=localSites();delete loc[k];saveLocalSites(loc);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","registre-vivant-devis-v1","registre-vivant-fonds-v1","registre-vivant-sauvegarde-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
+    const loc=localSites();delete loc[k];saveLocalSites(loc);RVC.delMeta(k);["registre-vivant-releve-v1","registre-vivant-abonnements-v1","registre-vivant-devis-v1","registre-vivant-fonds-v1","registre-vivant-sauvegarde-v1","jumeau-tilleuls-maint-v1","jumeau-tilleuls-v1","jumeau-tilleuls-photos-v1"].forEach(p=>{try{localStorage.removeItem(p+"-"+k)}catch(e){}});
     delete el.dataset.rm;draw("Site retiré de cet appareil.")});
   el.addEventListener("submit",ev=>{const f=ev.target;if(f.id!=="site-new")return;ev.preventDefault();
     const name=f.name.value.trim(),w=Number(f.w.value),d=Number(f.d.value),n=Math.round(Number(f.n.value)),H=Number(f.h.value);
@@ -1780,13 +1970,42 @@ async function showSites(message){
       location.href="?site="+encodeURIComponent(id)};
     rd.readAsText(f)});
 }
+// Page ouverte par le QR code d'un site hébergé, pour une personne non connectée : la fiche minimale de l'équipement et le formulaire de signalement.
+async function showPublic(id,k,eq,connecte){
+  const el=document.getElementById("sites"); document.title="Signaler un problème · Registre Vivant";
+  const tete=`<header class="bar"><div class="brand"><span class="logo">Registre Vivant <i>par NT Ingénierie</i> <span class="theme" role="group" aria-label="Thème d'affichage"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Clair</button><button type="button" data-theme-set="dark">Sombre</button></span></span><h1>Signaler un problème</h1><span class="sub">Le message part directement au gestionnaire du bâtiment</span></div></header>`;
+  const pied=`<p class="note">${connecte?"Ton adresse n'a pas accès au registre de ce site. Demande l'accès à NT Ingénierie.":`Gestionnaire de ce site ? <a href="${bEsc(RVC.lien())}" style="color:inherit">Se connecter</a> pour ouvrir la maquette et le registre.`}</p><div class="foot"><span>Registre Vivant · NT Ingénierie · <a href="mailto:be-tce@nt-ing.fr" style="color:inherit">be-tce@nt-ing.fr</a> · 01 89 16 87 90</span></div>`;
+  const r=/^[A-Za-z0-9][A-Za-z0-9_.+-]{0,59}$/.test(eq)?await RVC.req("GET","api/public/sites/"+encodeURIComponent(id)+"/equipements/"+encodeURIComponent(eq)+"?k="+encodeURIComponent(k)):null;
+  if(!r||r.s!==200||!r.d.eq){el.innerHTML=tete+`<p class="site-msg" role="status">${bEsc(!r?"Ce lien n'indique pas d'équipement. Scanne le QR code collé sur l'équipement concerné.":(r.d&&r.d.erreur)||"Lien de signalement inconnu.")}</p>`+pied;el.hidden=false;return}
+  const e=r.d.eq;
+  el.innerHTML=tete+`<div class="site-card"><span class="eyebrow">${bEsc(r.d.site)}</span><h3>${bEsc(e.rep)} · ${bEsc(e.name)}</h3><span class="meta">${bEsc([e.niveau,e.local].filter(Boolean).join(" · "))}</span></div>
+    <div class="site-new pub"><form id="pub-form">
+      <label for="pb-t">Que se passe-t-il ?<textarea id="pb-t" name="t" rows="4" required minlength="3" maxlength="400" placeholder="Ex. : le disjoncteur de la cuisine déclenche plusieurs fois par jour"></textarea></label>
+      <label for="pb-n">Votre nom ou votre fonction (facultatif)<input type="text" id="pb-n" name="n" maxlength="60" autocomplete="off"></label>
+      <button class="btn-cta" type="submit">Envoyer le signalement</button></form>
+      <p class="note" id="pb-msg" role="status">En cas de danger immédiat, préviens d'abord le responsable du bâtiment ou les secours.</p></div>`+pied;
+  el.hidden=false;
+  el.addEventListener("submit",async ev=>{const f=ev.target;if(f.id!=="pub-form")return;ev.preventDefault();const b=f.querySelector("button"),m=document.getElementById("pb-msg");
+    b.disabled=true;m.textContent="Envoi en cours…";
+    const s=await RVC.req("POST","api/public/signalements",{site:id,k,eq,texte:f.t.value,nom:f.n.value});
+    if(s.s===201){f.outerHTML=`<p class="site-msg" role="status">Signalement ${bEsc(s.d.ref)} transmis au gestionnaire du bâtiment. Merci.</p>`;m.textContent=""}
+    else{b.disabled=false;m.textContent=(s.d&&s.d.erreur)||"Envoi impossible. Réessaie dans un instant."}});
+}
 (async function(){
   const q=new URLSearchParams(location.search); let id=q.get("site");
   if(!id&&!q.has("sites"))id=DEFAULT_SITE;
   if(!id){showSites("");return}
   let site=null,local=false; const loc=localSites();
   if(Object.prototype.hasOwnProperty.call(loc,id)){site=loc[id];local=true}
-  else if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(id))site=await fetchJson("sites/"+id+".json");
+  else if(/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)){site=await fetchJson("sites/"+id+".json");
+    // Site absent de cet appareil et de la démonstration : site hébergé, à récupérer si la personne y a accès, sinon page de signalement.
+    if(!site&&await RVC.dispo()){
+      const moi=await RVC.moi();
+      if(moi&&moi.sites.some(s=>s.id===id)){const e=await cloudPull(id);if(e){showSites(e);return}location.reload();return}
+      const k=q.get("k");
+      if(k){showPublic(id,k,decodeURIComponent((location.hash||"").replace("#","")),!!moi);return}
+      showSites(moi?"Ce site n'est pas ouvert à ton adresse. Demande l'accès à NT Ingénierie.":"Ce site est hébergé avec connexion : connecte-toi pour l'ouvrir.");return
+    }}
   const err=site?cleanSite(site):"introuvable";
   if(err){showSites(site?"Ce site ne peut pas être ouvert : "+err:"Ce site est introuvable sur cet appareil. S'il a été ouvert depuis un fichier sur un autre appareil, ouvre le même fichier ici.");return}
   document.getElementById("app").hidden=false;

@@ -1,0 +1,18 @@
+// Registre Vivant : réglages de l'hébergement Cloudflare (sites réels, avec connexion).
+// Marche à suivre : cloud/MISE-EN-SERVICE.md
+{
+  "name": "registre-vivant",
+  "main": "cloud/worker.js",
+  "compatibility_date": "2026-06-01",
+  // L'application reste le site statique à la racine du dépôt ; seul /api passe par le serveur.
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Base D1, à créer avec la juridiction « eu » : colle son identifiant ici.
+  "d1_databases": [{ "binding": "DB", "database_name": "registre-vivant", "database_id": "A-REMPLIR" }],
+  // Compartiment R2 des photos et fonds de plan, créé lui aussi dans la juridiction « eu ».
+  "r2_buckets": [{ "binding": "FICHIERS", "bucket_name": "registre-vivant", "jurisdiction": "eu" }],
+  "vars": {
+    "ACCESS_TEAM": "",   // nom de l'équipe Cloudflare Access, ex. « nt-ing »
+    "ACCESS_AUD": "",    // étiquette AUD de l'application Access qui protège /api
+    "ADMIN_EMAILS": ""   // administrateurs NT, séparés par des virgules
+  }
+}

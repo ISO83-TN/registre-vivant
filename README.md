@@ -23,6 +23,10 @@ L'application est la même pour tous les sites. Chaque bâtiment est décrit par
 - **Visite guidée** : `…/registre-vivant/#visite` lance le parcours de démonstration.
 - **Relevé** : les ajouts, corrections, signalements, abonnements saisis et photos restent dans le navigateur, site par site. « Exporter le site complet » réunit la maquette et le relevé dans un seul fichier à rouvrir depuis « Mes sites ».
 
+## Hébergement privé (branche `cloudflare`)
+
+Pour les sites réels, un serveur Cloudflare (dossier `cloud/`) ajoute la connexion, l'envoi et la récupération des sites, les photos en ligne et le signalement par QR code sans connexion. Les données des sites réels vont dans la base de ce serveur, jamais dans ce dépôt. Sur la démonstration publique, ces fonctions restent invisibles. Marche à suivre : `cloud/MISE-EN-SERVICE.md`.
+
 ## Format d'un fichier de site
 
 `sites/modele.json` est un modèle minimal. Cotes en mètres : `x` sur la longueur, `y` sur la profondeur, `z` en hauteur.
